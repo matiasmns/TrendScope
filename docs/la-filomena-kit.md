@@ -2,7 +2,7 @@
 
 ## 1. Mensaje al encargado (borrador: revisalo y mandalo vos)
 > Hola! Soy [tu nombre]. Hoy queremos probar en La Filomena una pantalla con un sensor de distancia (sin cámara, sin datos de nadie) que muestra 3 versiones del **Combo Dúo Marino** y mide cuál frena más a la gente.
-> Si alguien se acerca, la pantalla le ofrece un beneficio y le da un código que les llega por WhatsApp al número del local. Proponemos: **una pinta Heller de regalo con el Combo Dúo Marino, válido solo hoy, una por mesa**.
+> Si alguien se acerca, la pantalla le ofrece un beneficio y le da un código que les llega por WhatsApp al número del local. Proponemos una promo distinta por cada publicidad: **(A) postre de la casa de regalo con los Langostinos al Fernet**, **(B) una pinta Heller de regalo con el Combo Dúo Marino** y **(C) 10% off en la Picada Josefa**. Válidas solo hoy, una por mesa.
 > ¿Les sirve ese beneficio u otro? ¿Quién lo valida en caja cuando alguien muestra el código? Te paso al final el reporte de qué versión funcionó mejor.
 
 **Antes de prender la pantalla, cerrá con el encargado:**
@@ -13,7 +13,7 @@
 - [ ] Si la oferta cambia, actualizar `offerTitle`, `offerText` y `offerShort` en el `.ino` y volver a subirlo.
 
 ## 2. Prompts para Nano Banana (16:9, 1920×1080, JPG de menos de 420 KB)
-Las 3 promocionan **lo mismo** (Combo Dúo Marino: 1/2 rabas + langostinos al Fernet + 2 pintas). Cambia solo la estética: ese es el experimento A/B/C.
+Cada publicidad promociona **un plato distinto con su propia promo**: A = Langostinos al Fernet (postre de regalo), B = Combo Dúo Marino (pinta de regalo), C = Picada Josefa (10% off). Ojo: como cambian plato, estética y beneficio a la vez, el resultado dice qué publicidad funcionó, no por qué.
 
 **Reglas para las 3:**
 - Dejar libre el 15% inferior (ahí la pantalla pone "Acercate…" y "👍/👎").

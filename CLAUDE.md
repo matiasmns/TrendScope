@@ -69,7 +69,8 @@ Dueño: /panel#{owner_token} (embudo), /canje · Jueces: /demo público de solo 
 - **QR:** lo genera el ESP32 con `esp_qrcode`, que viene en el core 3.3.11, así que no se instalan librerías. Abre WhatsApp al restaurante con "Quiero mi … Código: XXXX".
 - **Flyers:** JPG 16:9 de hasta 420 KB por variante, que se suben desde el panel a LittleFS. Sin flyer, se muestra la diapositiva de texto.
 - **Hora:** la pantalla le manda la hora de la MSI al ESP32 (en modo AP no hay NTP).
-- **Restaurante de prueba: La Filomena** (bodegón y marisquería, España 2235, Mar del Plata, WhatsApp 5492235584421, IG @lafilomenaresto). Las 3 variantes promocionan el Combo Dúo Marino. **La oferta "pinta de regalo" es una propuesta que hay que confirmar con el encargado.**
+- **Restaurante de prueba: La Filomena** (bodegón y marisquería, España 2235, Mar del Plata, WhatsApp 5492235584421, IG @lafilomenaresto). Cada variante tiene su plato y su promo (12 dic, pedido del usuario): A Langostinos al Fernet → postre de regalo; B Combo Dúo Marino → pinta Heller de regalo; C Picada Josefa → 10% off. **Las 3 promos son propuestas que hay que confirmar con el encargado.**
+- **Sensor (12 dic, tarde):** si la calibración da una referencia de menos de 60 cm, se rechaza (algo tapa el sensor) y el panel avisa. Además, "sin eco" entra al filtro como lejos: sin esto, los ecos sueltos de las paredes contaban personas fantasma. La pantalla tiene que estar en una ventana visible, porque Chrome congela las pestañas de fondo y el ESP32 la da por apagada.
 - **Compilación:** `arduino-cli` del Arduino IDE (`%LOCALAPPDATA%\Programs\Arduino IDE\resources\app\lib\backend\resources\arduino-cli.exe`), FQBN `esp32:esp32:esp32`. Ya compiló una vez (~1 MB).
 - **Guía paso a paso:** `docs/prueba-hoy.md`.
 - **Anti-ruido (12 dic, tarde):**

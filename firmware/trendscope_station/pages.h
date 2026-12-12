@@ -124,7 +124,10 @@ async function refresh(){try{
  $('dist').textContent=fmtD(d.distanceCm);$('distSub').textContent='Zona: '+d.zone;
  $('cur').textContent=d.sessionActive?fmtS(d.sessionMs):'--';
  $('curSub').textContent=d.sessionActive?(d.sessionApproach?'Se acercó':(d.sessionMs>=3000?'Se frenó':'Pasando')):'Nadie';
- $('ref').textContent=fmtD(d.referenceCm);$('refSub').textContent='Umbral: '+fmtD(d.thresholdCm)+(d.calOk?'':' · última calibración sin eco');
+ $('ref').textContent=fmtD(d.referenceCm);
+ $('refSub').innerHTML=(d.calBlockedCm!==null&&d.calBlockedCm!==undefined)
+  ?'<b style="color:#b42318">Calibración rechazada: algo tapa el sensor a '+Math.round(d.calBlockedCm)+' cm. Despejá el frente y recalibrá.</b>'
+  :('Umbral: '+fmtD(d.thresholdCm)+(d.calOk?'':' · última calibración sin eco'));
  let tp=0,ts=0;const rows=d.variants.map(v=>{tp+=v.passes;ts+=v.stops;
   return '<tr><td><b>'+esc(v.key)+'</b> · '+esc(v.style)+'</td><td>'+fmtS(v.airtimeMs)+'</td><td class="num">'+v.passes+'</td><td class="num">'+v.stops+'</td><td class="num">'+pct(v.stops,v.passes)+
   '</td><td class="num">'+fmtS(v.stops?v.stopDwellMs/v.stops:0)+'</td><td class="num">'+v.approaches+'</td><td class="num">'+v.offers+'</td><td class="num">'+v.likes+'</td><td class="num">'+v.dislikes+'</td></tr>'});

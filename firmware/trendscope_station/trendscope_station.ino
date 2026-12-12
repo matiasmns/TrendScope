@@ -63,26 +63,26 @@ struct Variant {
   const char* offerShort;  // cómo lo pide el cliente por WhatsApp
 };
 
-// Las 3 variantes promocionan lo mismo (Combo Dúo Marino, $75.000 según la web:
-// 1/2 rabas + langostinos al Fernet + 2 pintas Heller Golden Ale) con 3 estéticas.
-// LA OFERTA (pinta extra de regalo) ES UNA PROPUESTA: confirmala con el encargado
-// antes de prender la pantalla. Lo que se ofrece en el local obliga al comercio.
+// Cada variante es una publicidad distinta (plato + estética) con SU PROPIA promo.
+// Platos y precios de la carta en lafilomenaresto.com (12 dic 2026).
+// LAS PROMOS SON PROPUESTAS: confirmalas con el encargado antes de prender la pantalla.
+// Lo que se ofrece en el local obliga al comercio (Ley 24.240).
 Variant VARIANTS[3] = {
   { "A", "Bodegón clásico",
     "Langostinos al Fernet", "La especialidad de la casa · Cocina casera desde 2007",
     "#7c2d12", "#fff7ed",
-    "¡Una pinta de regalo!", "Pedí el Combo Dúo Marino hoy y la tercera pinta Heller va por la casa.",
-    "pinta de regalo con el Combo Duo Marino" },
+    "Postre de la casa, de regalo", "Pedí tus Langostinos al Fernet y el postre de la casa va por nosotros.",
+    "postre de regalo con los Langostinos al Fernet" },
   { "B", "Urbana",
     "Rabas. Langostinos. Birra.", "Combo Dúo Marino para 2 · España y Colón",
     "#111827", "#facc15",
-    "Esto es para vos", "Mostrá este código con tu Combo Dúo Marino y te regalamos una pinta Heller.",
+    "Una pinta Heller de regalo", "Mostrá este código con tu Combo Dúo Marino y la tercera pinta corre por la casa.",
     "pinta de regalo con el Combo Duo Marino" },
   { "C", "Cinematográfica",
-    "Sabores que narran el mar", "Pesca fresca del puerto, como en casa",
+    "Sabores que narran el mar", "Picada Josefa para compartir · pesca fresca del puerto",
     "#0c2a43", "#e0f2fe",
-    "El mar invita esta noche", "Con el Combo Dúo Marino, una pinta Heller extra de regalo para la mesa.",
-    "pinta de regalo con el Combo Duo Marino" },
+    "10% off en tu picada", "Con este código, 10% de descuento en la Picada Josefa para tu mesa.",
+    "10% off en la Picada Josefa" },
 };
 const uint8_t VARIANT_COUNT = 3;
 
@@ -121,6 +121,8 @@ const uint32_t SAMPLE_INTERVAL_MS  = 100;     // 10 Hz
 const uint32_t ROTATION_MS         = 10000;   // cada variante 10 s en pantalla
 const uint16_t MAX_SESSIONS        = 200;     // buffer circular (no crece sin límite)
 const uint8_t  MEDIAN_N            = 7;       // mediana de 7 lecturas (descarta hasta 3 picos)
+const float    NO_ECHO_CM          = 999.0f;  // "sin eco" entra al filtro como lejísimos
+const uint32_t NO_ECHO_FAULT_MS    = 60000;   // sin NINGÚN eco por 60 s → aviso de sensor sin lectura
 const uint32_t CAL_MS              = 5000;    // calibración: 5 s de pasillo vacío
 
 // Ajustes que se cambian desde el panel (se guardan en la flash, sin recompilar).
@@ -207,6 +209,8 @@ float calBuf[CAL_MAX];
 uint8_t calCount = 0;
 uint32_t calLastResultMs = 0;
 bool calLastOk = true;
+float calBlockedCm = NAN;               // última calibración rechazada: algo a esta distancia
+const float MIN_REFERENCE_CM = 60.0f;   // una referencia más cerca que esto = sensor tapado
 
 // Wi-Fi con internet (hotspot del celular). Se carga desde el panel.
 String staSsid, staPass;
@@ -415,7 +419,8 @@ void pushLive(float raw, float filt) {
 // Umbral de presencia: debajo de esto hay alguien.
 // Con calibración: referencia menos el margen mayor entre deltaCm y 3 veces el ruido medido + 10 cm.
 float detectThresholdCm() {
-  if (!std::isnan(referenceCm) && referenceCm > 0) {
+  // Una referencia guardada de antes que quedó demasiado cerca también se ignora.
+  if (!std::isnan(referenceCm) && referenceCm >= MIN_REFERENCE_CM) {
     float margin = tune.deltaCm;
     if (!std::isnan(noiseCm)) margin = std::max(margin, 3.0f * noiseCm + 10.0f);
     return std::min(referenceCm - margin, tune.farCm);
@@ -424,7 +429,7 @@ float detectThresholdCm() {
 }
 
 const char* zoneName(float cm, uint32_t now) {
-  if (std::isnan(cm) || now - lastValidSampleMs > 1000) return "sin_lectura";
+  if (std::isnan(cm) || now - lastValidSampleMs > NO_ECHO_FAULT_MS) return "sin_lectura";
   if (cm >= detectThresholdCm()) return "lejos";
   if (cm < tune.nearCm) return "cerca";
   return "media";
@@ -572,6 +577,15 @@ void checkCalibrationEnd(uint32_t now) {
     float dev[CAL_MAX];
     for (uint8_t i = 0; i < calCount; i++) dev[i] = fabsf(calBuf[i] - med);
     std::sort(dev, dev + calCount);
+    if (med < MIN_REFERENCE_CM) {
+      // Algo tapa el sensor (mesa, cable, caja): calibrar con eso dejaría el umbral
+      // negativo y el sensor ciego. Se rechaza y se avisa en el panel.
+      calBlockedCm = med;
+      calLastOk = false;
+      Serial.printf("Calibracion RECHAZADA: algo tapa el sensor a %.0f cm. Despeja el frente y recalibra.\n", med);
+      return;
+    }
+    calBlockedCm = NAN;
     referenceCm = med;
     noiseCm = dev[calCount / 2];
     calLastOk = true;
@@ -725,7 +739,8 @@ void handleStatus() {
   uint32_t now = millis();
   int8_t sv = screenVariant(now);
   String j = "{";
-  j += "\"distanceCm\":" + jsonFloat(now - lastValidSampleMs <= 1000 ? filteredCm : NAN) + ",";
+  // Filtrada >= alcance máximo = "nada enfrente": se informa null (el panel muestra "--").
+  j += "\"distanceCm\":" + jsonFloat(filteredCm <= MAX_VALID_CM ? filteredCm : NAN) + ",";
   j += "\"referenceCm\":" + jsonFloat(referenceCm) + ",";
   j += "\"thresholdCm\":" + jsonFloat(detectThresholdCm()) + ",";
   j += "\"zone\":\"" + String(zoneName(filteredCm, now)) + "\",";
@@ -741,6 +756,7 @@ void handleStatus() {
   j += "\"ip\":\"" + currentIp + "\",";
   j += "\"rawCm\":" + jsonFloat(lastRawCm) + ",";
   j += "\"noiseCm\":" + jsonFloat(noiseCm) + ",";
+  j += "\"calBlockedCm\":" + jsonFloat(calBlockedCm) + ",";
   j += "\"tune\":{\"farCm\":" + String(tune.farCm, 0) + ",\"nearCm\":" + String(tune.nearCm, 0) +
        ",\"deltaCm\":" + String(tune.deltaCm, 0) + ",\"enterMs\":" + String(tune.enterMs) +
        ",\"stopMs\":" + String(tune.stopMs) + ",\"approachMs\":" + String(tune.approachMs) +
@@ -1101,9 +1117,18 @@ void loop() {
       processSample(filteredCm, now);
       pushLive(raw, filteredCm);
     } else {
+      // Sin eco = no hay nada en el alcance del sensor. Se cuenta como "lejos" dentro del
+      // filtro: si no, la mediana se arma solo con ecos sueltos (paredes, rebotes) y
+      // detecta personas que no existen.
       lastRawCm = NAN;
-      processInvalidSample(now);
-      pushLive(NAN, now - lastValidSampleMs <= 1000 ? filteredCm : NAN);
+      checkCalibrationEnd(now);
+      if (now - lastValidSampleMs <= NO_ECHO_FAULT_MS) {
+        filteredCm = addMedianSample(NO_ECHO_CM);
+        processSample(filteredCm, now);
+      } else {
+        processInvalidSample(now);  // demasiado tiempo sin ningún eco: posible falla de cableado
+      }
+      pushLive(NAN, std::isnan(filteredCm) ? NAN : std::min(filteredCm, MAX_VALID_CM));
     }
   }
 
