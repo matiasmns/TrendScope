@@ -1,0 +1,19 @@
+# Claves locales del firmware (ver firmware/trendscope_station/secrets.example.h)
+firmware/**/secrets.h
+
+# Builds de Arduino / PlatformIO
+build/
+.pio/
+*.bin
+*.elf
+*.map
+
+# Exports de la prueba (pueden tener códigos de cupón y horarios del local)
+*.csv
+
+# Varios
+__pycache__/
+.DS_Store
+Thumbs.db
+.vscode/
+.gstack/
