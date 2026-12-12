@@ -118,7 +118,7 @@ const float    FAR_CM              = 300.0f;  // más lejos que esto no cuenta
 const float    NEAR_CM             = 120.0f;  // zona "cerca" (caso 2)
 const float    PRESENCE_DELTA_CM   = 30.0f;   // con calibración: base - 30 cm
 const uint32_t STOP_MS             = 3000;    // se frenó (caso 1)
-const uint32_t APPROACH_MS         = 1500;    // cerca sostenido → oferta
+const uint32_t APPROACH_MS         = 1000;    // cerca sostenido → oferta
 const uint32_t NEAR_GAP_MS         = 400;     // tolerancia de corte en "cerca"
 const uint32_t SESSION_GAP_MS      = 1500;    // tolerancia de corte de la sesión
 const uint32_t MIN_SESSION_MS      = 300;     // menos que esto es ruido
@@ -353,6 +353,11 @@ String imagePath(uint8_t i) {
 
 String imageTmpPath(uint8_t i) { return imagePath(i) + ".tmp"; }
 
+// Fotos por fuera del ESP32: una URL por publicidad (internet o un servidor local de la MSI).
+// Si está cargada, tiene prioridad sobre la imagen guardada en el ESP32. Se guarda en NVS.
+String imageUrl[VARIANT_COUNT];
+String imageUrlKey(uint8_t i) { return String("url") + i; }
+
 bool imageExists(uint8_t i) { return fsReady && LittleFS.exists(imagePath(i)); }
 
 int slotFromArg() {
@@ -388,6 +393,7 @@ void loadStats() {
   if (prefs.getBytesLength("tune") == sizeof(tune)) prefs.getBytes("tune", &tune, sizeof(tune));
   staSsid = prefs.getString("wssid", "");
   staPass = prefs.getString("wpass", "");
+  for (uint8_t i = 0; i < VARIANT_COUNT; i++) imageUrl[i] = prefs.getString(imageUrlKey(i).c_str(), "");
 }
 
 // ============================================================
@@ -694,7 +700,8 @@ void handleConfig() {
          "\",\"headline\":\"" + jsonEscape(v.headline) + "\",\"sub\":\"" + jsonEscape(v.sub) +
          "\",\"bg\":\"" + jsonEscape(v.bg) + "\",\"fg\":\"" + jsonEscape(v.fg) +
          "\",\"offerTitle\":\"" + jsonEscape(v.offerTitle) + "\",\"offerText\":\"" + jsonEscape(v.offerText) +
-         "\",\"image\":\"" + (imageExists(i) ? imagePath(i) + "?v=" + String(imageVersion) : String("")) + "\"}";
+         "\",\"image\":\"" + (imageUrl[i].length() ? jsonEscape(imageUrl[i].c_str())
+                              : (imageExists(i) ? imagePath(i) + "?v=" + String(imageVersion) : String(""))) + "\"}";
   }
   j += "]}";
   server.send(200, "application/json", j);
@@ -724,6 +731,7 @@ void handleScreen() {
   String j = "{\"offerSeq\":" + String(offerSeq) + ",\"offerActive\":" + (offerActive ? "true" : "false") +
              ",\"voteSeq\":" + String(voteSeq) + ",\"lastVote\":" + String(lastVoteValue) +
              ",\"present\":" + ((sActive || enterStartMs != 0) ? "true" : "false") +
+             ",\"offerVariant\":" + String(offerVariant) + ",\"offerCode\":\"" + String(offerCode) + "\"" +
              ",\"zone\":\"" + zoneName(filteredCm, now) + "\"}";
   server.send(200, "application/json", j);
 }
@@ -883,7 +891,7 @@ void handleImages() {
     uint32_t size = 0;
     if (ok) { File f = LittleFS.open(imagePath(i), "r"); size = f ? f.size() : 0; if (f) f.close(); }
     j += "{\"key\":\"" + String(VARIANTS[i].key) + "\",\"url\":\"" + (ok ? imagePath(i) + "?v=" + String(imageVersion) : String("")) +
-         "\",\"bytes\":" + String(size) + "}";
+         "\",\"bytes\":" + String(size) + ",\"extUrl\":\"" + jsonEscape(imageUrl[i].c_str()) + "\"}";
   }
   j += "]}";
   server.send(200, "application/json", j);
@@ -945,6 +953,21 @@ void handleImageDelete() {
   server.send(200, "application/json", "{\"ok\":true}");
 }
 
+void handleImageUrl() {
+  if (!checkPin()) { server.send(403, "application/json", "{\"ok\":false}"); return; }
+  int slot = slotFromArg();
+  if (slot < 0) { server.send(400, "application/json", "{\"ok\":false,\"error\":\"Publicidad inválida\"}"); return; }
+  String u = server.arg("url"); u.trim();
+  if (u.length() && !(u.startsWith("http://") || u.startsWith("https://"))) {
+    server.send(400, "application/json", "{\"ok\":false,\"error\":\"La URL tiene que empezar con http:// o https://\"}"); return;
+  }
+  if (u.length() > 400) { server.send(400, "application/json", "{\"ok\":false,\"error\":\"URL demasiado larga\"}"); return; }
+  imageUrl[slot] = u;
+  if (u.length()) prefs.putString(imageUrlKey(slot).c_str(), u);
+  else prefs.remove(imageUrlKey(slot).c_str());
+  server.send(200, "application/json", "{\"ok\":true}");
+}
+
 void handleImageFile() {
   String path = server.uri();
   if (!fsReady || !LittleFS.exists(path)) { server.send(404, "text/plain", "Sin imagen"); return; }
@@ -969,6 +992,7 @@ void setupWebServer() {
   server.on("/api/images", HTTP_GET, handleImages);
   server.on("/api/upload", HTTP_POST, handleUploadDone, handleUploadChunk);
   server.on("/api/image-delete", HTTP_POST, handleImageDelete);
+  server.on("/api/image-url", HTTP_POST, handleImageUrl);
   server.on("/api/tune", HTTP_POST, handleTune);
   server.on("/api/live", HTTP_GET, handleLive);
   server.on("/api/wifi-scan", HTTP_GET, handleWifiScan);

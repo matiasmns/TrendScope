@@ -83,7 +83,8 @@ class H(BaseHTTPRequestHandler):
         if u.path == "/api/screen":
             STATE["variant"] = int(q.get("v", -1))
             return self.send(200, json.dumps(dict(offerSeq=STATE["offerSeq"], offerActive=now < STATE["offerUntil"],
-                                                  voteSeq=STATE["voteSeq"], lastVote=STATE["lastVote"], zone="media")))
+                                                  voteSeq=STATE["voteSeq"], lastVote=STATE["lastVote"], zone="media",
+                                                  present=False, offerVariant=STATE["offerVariant"], offerCode=STATE["code"])))
         if u.path == "/api/offer":
             rows = fake_qr()
             return self.send(200, json.dumps(dict(seq=STATE["offerSeq"], code=STATE["code"], variant=STATE["offerVariant"],
@@ -109,7 +110,7 @@ class H(BaseHTTPRequestHandler):
                                                    variant="B", code="", vote=0)]))
         if u.path == "/api/images":
             return self.send(200, json.dumps(dict(fsOk=True, totalBytes=1441792, usedBytes=8192, maxBytes=430080,
-                                                  images=[dict(key=v["key"], url="", bytes=0) for v in VARIANTS])))
+                                                  images=[dict(key=v["key"], url="", bytes=0, extUrl="") for v in VARIANTS])))
         if u.path == "/mock/approach":
             self.approach()
             return self.send(200, '{"ok":true}')

@@ -146,8 +146,17 @@ async function loadImages(){try{
  $('fsInfo').textContent=d.fsOk?('Espacio usado: '+Math.round(d.usedBytes/1024)+' de '+Math.round(d.totalBytes/1024)+' KB'):'Memoria de archivos no disponible';
  $('imgs').innerHTML=d.images.map(im=>'<div style="border:1px solid var(--line);border-radius:12px;padding:10px">'+
   '<b>Variante '+esc(im.key)+'</b><div style="aspect-ratio:16/9;background:#e5e7eb;border-radius:8px;margin:8px 0;overflow:hidden">'+
-  (im.url?'<img src="'+esc(im.url)+'" style="width:100%;height:100%;object-fit:cover">':'<div class="empty">Sin imagen (usa texto)</div>')+'</div>'+
+  ((im.extUrl||im.url)?'<img src="'+esc(im.extUrl||im.url)+'" style="width:100%;height:100%;object-fit:cover" onerror="this.replaceWith(Object.assign(document.createElement(\'div\'),{className:\'empty\',textContent:\'No se pudo cargar la foto\'}))">':'<div class="empty">Sin imagen (usa texto)</div>')+'</div>'+
+  '<div class="sub" style="margin-bottom:4px">'+(im.extUrl?'Usando <b>foto externa</b> (URL)':(im.url?'Usando foto guardada en el ESP32':'Sin foto'))+'</div>'+
+  '<div style="display:flex;gap:6px;margin-bottom:6px"><input data-urlslot="'+esc(im.key)+'" value="'+esc(im.extUrl)+'" placeholder="https://… (foto por fuera del ESP32)" style="flex:1;min-width:0">'+
+  '<button class="secondary" data-saveurl="'+esc(im.key)+'">Usar URL</button></div>'+
   '<input type="file" accept="image/jpeg" data-slot="'+esc(im.key)+'"> '+(im.url?'<button class="danger" data-del="'+esc(im.key)+'">Quitar</button> <span class="hint">'+Math.round(im.bytes/1024)+' KB</span>':'')+'</div>').join('');
+ document.querySelectorAll('button[data-saveurl]').forEach(b=>b.onclick=async()=>{const k=b.dataset.saveurl;
+  const u=document.querySelector('input[data-urlslot="'+k+'"]').value.trim();const p=askPin();
+  const r=await fetch('/api/image-url?slot='+k+'&url='+encodeURIComponent(u)+'&pin='+encodeURIComponent(p),{method:'POST'});
+  let msg='';try{msg=(await r.json()).error||''}catch(e){}
+  if(r.status===403){alert('PIN incorrecto');pin='';sessionStorage.removeItem('pin');return}
+  alert(r.ok?(u?'Listo: la publicidad '+k+' usa la foto externa. Recargá la pantalla.':'Listo: se quitó la URL de '+k+'.'):'No se pudo guardar: '+msg);loadImages()});
  document.querySelectorAll('input[data-slot]').forEach(inp=>inp.onchange=()=>uploadImage(inp.dataset.slot,inp.files[0]));
  document.querySelectorAll('button[data-del]').forEach(b=>b.onclick=()=>admin('/api/image-delete?slot='+b.dataset.del,'¿Quitar la imagen '+b.dataset.del+'?').then(loadImages));
 }catch(e){}}
@@ -216,6 +225,9 @@ const char SCREEN_HTML[] PROGMEM = R"tshtml(
 #slide.img #cta{background:rgba(0,0,0,.62);color:#fff}
 #overlay{position:absolute;inset:0;display:none;align-items:center;justify-content:center;gap:5vw;padding:5vw;background:#0b1220;color:#fff}
 #overlay.show{display:flex;animation:pop .35s ease-out}
+#overlay.hide{animation:fade .45s ease-in forwards}
+@keyframes fade{to{opacity:0;transform:scale(.98)}}
+#qrbox{transition:opacity .3s}
 @keyframes pop{from{transform:scale(.96);opacity:0}to{transform:scale(1);opacity:1}}
 #otext{max-width:52vw}#otitle{font-size:clamp(36px,5.5vw,90px);font-weight:850;margin:0;line-height:1.05}
 #obody{font-size:clamp(18px,2.4vw,38px);margin:2.5vh 0;opacity:.9}
@@ -258,15 +270,25 @@ function next(){if(offerShowing)return;if(present&&Date.now()-presentSince<60000
 function drawQr(o){const c=$('qr'),ctx=c.getContext('2d');const n=o.size,q=4,cell=Math.floor(c.width/(n+2*q));const off=Math.floor((c.width-cell*n)/2);
  ctx.fillStyle='#fff';ctx.fillRect(0,0,c.width,c.height);ctx.fillStyle='#000';
  for(let y=0;y<n;y++){const row=o.rows[y];for(let x=0;x<n;x++)if(row[x]==='1')ctx.fillRect(off+x*cell,off+y*cell,cell,cell)}}
-async function openOffer(){try{const o=await (await fetch('/api/offer',{cache:'no-store'})).json();
- if(!o.size||o.remainingMs<=0)return;const v=cfg.variants[o.variant];
- $('otitle').textContent=v.offerTitle;$('obody').textContent=v.offerText;$('ocode').textContent=o.code;drawQr(o);
- offerTotal=cfg.offerMs;offerUntil=Date.now()+o.remainingMs;offerShowing=true;$('overlay').classList.add('show')}catch(e){}}
-function closeOffer(){offerShowing=false;$('overlay').classList.remove('show');clearInterval(slideTimer);next();slideTimer=setInterval(next,cfg.rotationMs)}
+// El modal abre AL INSTANTE con el texto y el código que llegan en /api/screen; el QR se dibuja apenas llega.
+// Dura cfg.offerMs completos desde que se ve (no "lo que le queda" en el ESP32).
+function openOffer(variant,code,seq){const v=cfg.variants[variant];if(!v)return;
+ $('otitle').textContent=v.offerTitle;$('obody').textContent=v.offerText;$('ocode').textContent=code;
+ const c=$('qr');c.getContext('2d').clearRect(0,0,c.width,c.height);$('qrbox').style.opacity='.25';
+ offerTotal=cfg.offerMs;offerUntil=Date.now()+cfg.offerMs;offerShowing=true;$('nudge').classList.remove('show');
+ $('overlay').classList.remove('hide');$('overlay').classList.add('show');loadQr(seq,0)}
+async function loadQr(seq,attempt){try{const ctl=new AbortController();const t=setTimeout(()=>ctl.abort(),3000);
+ const o=await (await fetch('/api/offer',{cache:'no-store',signal:ctl.signal})).json();clearTimeout(t);
+ if(o.seq!==seq||!o.size)throw new Error('qr');drawQr(o);$('qrbox').style.opacity='1'}
+ catch(e){if(offerShowing&&attempt<5)setTimeout(()=>loadQr(seq,attempt+1),400)}}
+function closeOffer(){if(!offerShowing)return;offerShowing=false;$('overlay').classList.add('hide');
+ setTimeout(()=>{$('overlay').classList.remove('show','hide')},450);
+ clearInterval(slideTimer);next();slideTimer=setInterval(next,cfg.rotationMs)}
 function thanks(){$('thanks').classList.add('show');setTimeout(()=>$('thanks').classList.remove('show'),1600)}
 async function poll(){try{
  let url='/api/screen?v='+current;if(!sentClock){url+='&t='+Math.floor(Date.now()/1000)+'&tz='+(-new Date().getTimezoneOffset())}
- const d=await (await fetch(url,{cache:'no-store'})).json();sentClock=true;$('status').className='';
+ const ctl=new AbortController();const to=setTimeout(()=>ctl.abort(),2000);
+ const d=await (await fetch(url,{cache:'no-store',signal:ctl.signal})).json();clearTimeout(to);sentClock=true;$('status').className='';
  if(d.present&&!present)presentSince=Date.now();
  // Cuando la persona se va, la publicidad que miraba sigue un rato más (reinicia el ciclo de rotación).
  if(!d.present&&present){clearInterval(slideTimer);slideTimer=setInterval(next,cfg.rotationMs)}
@@ -274,12 +296,15 @@ async function poll(){try{
  // Hay alguien enfrente pero todavía no en la zona cerca: invitarlo a acercarse.
  $('nudge').classList.toggle('show',present&&d.zone==='media'&&!offerShowing);
  if(offerSeq===null){offerSeq=d.offerSeq;voteSeq=d.voteSeq;return}
- if(d.offerSeq!==offerSeq){offerSeq=d.offerSeq;if(d.offerActive)openOffer()}
+ if(d.offerSeq!==offerSeq){offerSeq=d.offerSeq;if(d.offerActive)openOffer(d.offerVariant,d.offerCode,d.offerSeq)}
  if(d.voteSeq!==voteSeq){voteSeq=d.voteSeq;if(!offerShowing)thanks()}
 }catch(e){$('status').className='off'}}
 function tick(){if(offerShowing){const left=offerUntil-Date.now();$('bar').style.width=Math.max(0,100*left/offerTotal)+'%';if(left<=0)closeOffer()}}
 async function boot(){cfg=await (await fetch('/api/config',{cache:'no-store'})).json();preload();next();slideTimer=setInterval(next,cfg.rotationMs);
- setInterval(poll,300);setInterval(tick,100);poll()}
+ // Consultas de a una: la próxima sale recién cuando llega la respuesta (antes se amontonaban
+ // y la pantalla se enteraba de la promo varios segundos tarde).
+ (async function loop(){for(;;){await poll();await new Promise(r=>setTimeout(r,200))}})();
+ setInterval(tick,100)}
 $('start').onclick=()=>{$('start').remove();
  // La pantalla completa no se espera: si el navegador no responde, la presentación arranca igual.
  try{const p=document.documentElement.requestFullscreen();if(p&&p.catch)p.catch(()=>{})}catch(e){}

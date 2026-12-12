@@ -59,7 +59,9 @@ Anotá la distancia que marca el panel cuando una persona está a 3 m, a 2 m y a
 ## 5. Flyers (opcional, 5 min)
 1. Generá 5 imágenes 16:9 (1920×1080) en Nano Banana, una por publicidad A-E (prompts en `la-filomena-kit.md`), con la franja de abajo libre.
 2. Exportalas en **JPG, calidad ~70%, de menos de 270 KB** cada una (tienen que entrar las 5 en el ESP32).
-3. Panel → **Piezas de la pantalla** → elegí el archivo de cada variante. Se sube al ESP32.
+3. Panel → **Piezas de la pantalla**. Dos opciones por publicidad:
+   - **URL de la foto** (por fuera del ESP32, sin límite de tamaño, necesita internet en la MSI): pegá el link directo a la imagen (`.jpg`/`.png`; no sirven links de Drive o Instagram) → **Usar URL**. Lo más simple: subir las fotos a `media/` del repo y usar `https://raw.githubusercontent.com/matiasmns/TrendScope/main/media/a.jpg`.
+   - **Archivo en el ESP32** (funciona sin internet): elegí el JPG de menos de 270 KB. Si hay URL cargada, tiene prioridad.
 4. Recargá la pantalla (F5 y "Tocá para iniciar").
 
 ## 6. En el restaurante (15 min)
