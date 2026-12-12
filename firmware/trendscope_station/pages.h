@@ -89,7 +89,7 @@ td.num{text-align:right;font-variant-numeric:tabular-nums}.empty{padding:18px;te
 <section class="card wide">
   <h2>Piezas de la pantalla (flyers)</h2>
   <p class="hint">Un JPG 16:9 por variante (ideal 1920×1080, calidad ~80%, hasta <span id="maxKb">420</span> KB). Sin imagen, la pantalla muestra la diapositiva de texto. Dejá libre la franja de abajo.</p>
-  <div id="imgs" style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px"></div>
+  <div id="imgs" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px"></div>
   <p class="hint" id="fsInfo" style="margin-top:8px">--</p>
 </section>
 <section class="card wide">
@@ -225,6 +225,11 @@ const char SCREEN_HTML[] PROGMEM = R"tshtml(
 #bar{position:absolute;left:0;bottom:0;height:8px;background:#facc15;width:0}
 #thanks{position:absolute;inset:0;display:none;align-items:center;justify-content:center;font-size:clamp(40px,7vw,110px);font-weight:850;background:rgba(15,118,110,.95);color:#fff}
 #thanks.show{display:flex}
+#nudge{position:absolute;left:50%;top:7vh;transform:translateX(-50%) translateY(-30px);opacity:0;pointer-events:none;
+ background:#facc15;color:#111827;font-weight:850;font-size:clamp(26px,3.6vw,56px);padding:.45em 1.1em;border-radius:999px;
+ box-shadow:0 12px 40px rgba(0,0,0,.35);transition:opacity .35s,transform .35s;white-space:nowrap}
+#nudge.show{opacity:1;transform:translateX(-50%) translateY(0);animation:pulse 1.6s ease-in-out infinite}
+@keyframes pulse{0%,100%{box-shadow:0 12px 40px rgba(0,0,0,.35)}50%{box-shadow:0 12px 60px rgba(250,204,21,.65)}}
 #status{position:absolute;top:12px;right:12px;width:12px;height:12px;border-radius:50%;background:#16a34a;opacity:.6}
 #status.off{background:#dc2626;opacity:1}
 #start{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:16px;background:#111827;color:#fff;cursor:pointer;font-size:24px;text-align:center}
@@ -235,6 +240,7 @@ const char SCREEN_HTML[] PROGMEM = R"tshtml(
 <div id="overlay"><div id="otext"><h2 id="otitle"></h2><p id="obody"></p><div id="ocode"></div>
 <div id="ohint">Escaneá el QR con la cámara del celular</div></div><div id="qrbox"><canvas id="qr" width="400" height="400"></canvas></div><div id="bar"></div></div>
 <div id="thanks">¡Gracias por tu respuesta!</div>
+<div id="nudge">👋 ¡Acercate! Tenemos un beneficio para vos</div>
 <div id="status"></div>
 <div id="start">Tocá para iniciar la pantalla<small>Pantalla completa. En Windows, desactivá la suspensión mientras dure la prueba.</small></div>
 <script>
@@ -246,7 +252,9 @@ function show(i){current=i;const v=cfg.variants[i];const s=$('slide');s.style.ba
  s.style.backgroundImage=v.image?'url("'+v.image+'")':'none';s.classList.toggle('img',!!v.image);
  $('headline').textContent=v.headline;$('sub').textContent=v.sub}
 function preload(){cfg.variants.forEach(v=>{if(v.image){const im=new Image();im.onerror=()=>{v.image=''};im.src=v.image}})}
-function next(){if(offerShowing)return;if(pos>=order.length){order=shuffle(cfg.variants.map((_,i)=>i));pos=0}show(order[pos++])}
+let present=false,presentSince=0;
+// No cambia de publicidad mientras haya alguien enfrente (tope de 60 s por si el sensor queda trabado).
+function next(){if(offerShowing)return;if(present&&Date.now()-presentSince<60000)return;if(pos>=order.length){order=shuffle(cfg.variants.map((_,i)=>i));pos=0}show(order[pos++])}
 function drawQr(o){const c=$('qr'),ctx=c.getContext('2d');const n=o.size,q=4,cell=Math.floor(c.width/(n+2*q));const off=Math.floor((c.width-cell*n)/2);
  ctx.fillStyle='#fff';ctx.fillRect(0,0,c.width,c.height);ctx.fillStyle='#000';
  for(let y=0;y<n;y++){const row=o.rows[y];for(let x=0;x<n;x++)if(row[x]==='1')ctx.fillRect(off+x*cell,off+y*cell,cell,cell)}}
@@ -259,6 +267,12 @@ function thanks(){$('thanks').classList.add('show');setTimeout(()=>$('thanks').c
 async function poll(){try{
  let url='/api/screen?v='+current;if(!sentClock){url+='&t='+Math.floor(Date.now()/1000)+'&tz='+(-new Date().getTimezoneOffset())}
  const d=await (await fetch(url,{cache:'no-store'})).json();sentClock=true;$('status').className='';
+ if(d.present&&!present)presentSince=Date.now();
+ // Cuando la persona se va, la publicidad que miraba sigue un rato más (reinicia el ciclo de rotación).
+ if(!d.present&&present){clearInterval(slideTimer);slideTimer=setInterval(next,cfg.rotationMs)}
+ present=!!d.present;
+ // Hay alguien enfrente pero todavía no en la zona cerca: invitarlo a acercarse.
+ $('nudge').classList.toggle('show',present&&d.zone==='media'&&!offerShowing);
  if(offerSeq===null){offerSeq=d.offerSeq;voteSeq=d.voteSeq;return}
  if(d.offerSeq!==offerSeq){offerSeq=d.offerSeq;if(d.offerActive)openOffer()}
  if(d.voteSeq!==voteSeq){voteSeq=d.voteSeq;if(!offerShowing)thanks()}

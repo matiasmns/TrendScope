@@ -67,7 +67,7 @@ struct Variant {
 // Platos y precios de la carta en lafilomenaresto.com (12 dic 2026).
 // LAS PROMOS SON PROPUESTAS: confirmalas con el encargado antes de prender la pantalla.
 // Lo que se ofrece en el local obliga al comercio (Ley 24.240).
-Variant VARIANTS[3] = {
+Variant VARIANTS[5] = {
   { "A", "Bodegón clásico",
     "Langostinos al Fernet", "La especialidad de la casa · Cocina casera desde 2007",
     "#7c2d12", "#fff7ed",
@@ -83,8 +83,18 @@ Variant VARIANTS[3] = {
     "#0c2a43", "#e0f2fe",
     "10% off en tu picada", "Con este código, 10% de descuento en la Picada Josefa para tu mesa.",
     "10% off en la Picada Josefa" },
+  { "D", "Fresca de playa",
+    "Rabas a la Provenzal", "Crocantes, con ajo y perejil · para picar frente al mar",
+    "#0e7490", "#ecfeff",
+    "Una limonada de regalo", "Pedí tus Rabas a la Provenzal y la limonada de la casa va por nosotros.",
+    "limonada de regalo con las Rabas a la Provenzal" },
+  { "E", "Pop",
+    "Pizza negra", "Masa artesanal con tinta de calamar · probá algo distinto",
+    "#831843", "#fdf2f8",
+    "¡Fainá de regalo!", "Con tu pizza con tinta de calamar, la porción de fainá corre por la casa.",
+    "faina de regalo con la pizza con tinta de calamar" },
 };
-const uint8_t VARIANT_COUNT = 3;
+const uint8_t VARIANT_COUNT = 5;
 
 // Pines. HC-SR04 a 5 V (pin 5V/VIN) y ECHO con divisor 1k/2k (el ESP32 no tolera 5 V).
 #if CONFIG_IDF_TARGET_ESP32C6
@@ -113,12 +123,12 @@ const uint32_t NEAR_GAP_MS         = 400;     // tolerancia de corte en "cerca"
 const uint32_t SESSION_GAP_MS      = 1500;    // tolerancia de corte de la sesión
 const uint32_t MIN_SESSION_MS      = 300;     // menos que esto es ruido
 const uint32_t STAFF_MS            = 5UL * 60UL * 1000UL;  // >5 min = personal
-const uint32_t OFFER_COOLDOWN_MS   = 60000;   // una oferta por minuto como máximo
+const uint32_t OFFER_COOLDOWN_MS   = 15000;   // espera entre ofertas (la misma persona recibe una sola por sesión)
 const uint32_t OFFER_SHOW_MS       = 20000;   // la oferta queda 20 s en pantalla
 const uint32_t VOTE_LOCK_MS        = 3000;    // un voto cada 3 s como máximo
 const uint32_t SCREEN_TIMEOUT_MS   = 5000;    // pantalla sin consultar = apagada
 const uint32_t SAMPLE_INTERVAL_MS  = 100;     // 10 Hz
-const uint32_t ROTATION_MS         = 10000;   // cada variante 10 s en pantalla
+const uint32_t ROTATION_MS         = 20000;   // cada variante 20 s en pantalla (y no cambia si hay alguien enfrente)
 const uint16_t MAX_SESSIONS        = 200;     // buffer circular (no crece sin límite)
 const uint8_t  MEDIAN_N            = 7;       // mediana de 7 lecturas (descarta hasta 3 picos)
 const float    NO_ECHO_CM          = 999.0f;  // "sin eco" entra al filtro como lejísimos
@@ -332,7 +342,7 @@ bool checkPin() {
 }
 
 // Flyers: un JPG por variante en LittleFS (/img/a.jpg, /img/b.jpg, /img/c.jpg).
-const size_t MAX_IMAGE_BYTES = 420UL * 1024UL;  // 3 x 420 KB entran en la partición por defecto
+const size_t MAX_IMAGE_BYTES = 270UL * 1024UL;  // 5 x 270 KB entran en la partición por defecto (~1,4 MB)
 bool fsReady = false;
 uint32_t imageVersion = 1;  // cambia la URL para que el navegador no use la imagen vieja
 
@@ -713,6 +723,7 @@ void handleScreen() {
   bool offerActive = everOffered && (int32_t)(offerUntilMs - now) > 0;
   String j = "{\"offerSeq\":" + String(offerSeq) + ",\"offerActive\":" + (offerActive ? "true" : "false") +
              ",\"voteSeq\":" + String(voteSeq) + ",\"lastVote\":" + String(lastVoteValue) +
+             ",\"present\":" + ((sActive || enterStartMs != 0) ? "true" : "false") +
              ",\"zone\":\"" + zoneName(filteredCm, now) + "\"}";
   server.send(200, "application/json", j);
 }
@@ -992,10 +1003,8 @@ void setupNetwork() {
       Serial.printf("[RED] Hotspot '%s' OK. Pantalla: http://%s/pantalla  Panel: http://%s/  (o http://trendscope.local/)\n",
                     ssid.c_str(), staIp.c_str(), staIp.c_str());
     } else {
-      Serial.printf("[RED] No se pudo conectar a '%s' (¿clave? ¿banda 2,4 GHz?). Sigo solo con la red propia.\n", ssid.c_str());
-      WiFi.disconnect();
-      WiFi.mode(WIFI_AP);
-      WiFi.softAP(AP_SSID, AP_PASSWORD);
+      // Se queda en AP+STA: el loop reintenta cada 20 s (el hotspot del celular a veces tarda).
+      Serial.printf("[RED] Todavia no conecta a '%s' (¿clave? ¿banda 2,4 GHz?). Reintento cada 20 s; mientras, red propia.\n", ssid.c_str());
     }
   } else {
     WiFi.mode(WIFI_AP);
@@ -1134,6 +1143,33 @@ void loop() {
 
   // Reinicio diferido (después de guardar el Wi-Fi, para que la respuesta llegue al navegador).
   if (restartPending && (int32_t)(now - restartAtMs) >= 0) ESP.restart();
+
+  // Reconexión al hotspot: si hay uno guardado y se cayó (o nunca conectó), reintentar cada 20 s.
+  static uint32_t lastWifiTryMs = 0;
+  if (staSsid.length()) {
+    bool up = WiFi.status() == WL_CONNECTED;
+    if (up && !staConnected) {
+      staConnected = true;
+      staIp = WiFi.localIP().toString();
+      currentIp = staIp;
+      MDNS.end();
+      MDNS.begin("trendscope");
+      MDNS.addService("http", "tcp", 80);
+      Serial.printf("[RED] Conectado a '%s'. Pantalla: http://%s/pantalla  Panel: http://%s/\n",
+                    staSsid.c_str(), staIp.c_str(), staIp.c_str());
+    } else if (!up) {
+      if (staConnected) {
+        staConnected = false;
+        currentIp = apIp;
+        Serial.println("[RED] Se cortó el hotspot: reintento cada 20 s (la red propia sigue activa).");
+      }
+      if (now - lastWifiTryMs >= 20000) {
+        lastWifiTryMs = now;
+        WiFi.disconnect(false, false);
+        WiFi.begin(staSsid.c_str(), staPass.c_str());
+      }
+    }
+  }
 
   // Recordatorio por el puerto serie de cómo entrar (útil en modo hotspot).
   static uint32_t lastIpLogMs = 0;

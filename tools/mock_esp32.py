@@ -28,7 +28,7 @@ def extract(name: str) -> str:
 
 def variants():
     src = open(INO, encoding="utf-8").read()
-    block = re.search(r"Variant VARIANTS\[3\] = \{(.*?)\n\};", src, re.S).group(1)
+    block = re.search(r"Variant VARIANTS\[\d+\] = \{(.*?)\n\};", src, re.S).group(1)
     out = []
     for item in re.findall(r"\{(.*?)\}", block, re.S):
         s = re.findall(r'"((?:[^"\\]|\\.)*)"', item)

@@ -57,8 +57,8 @@ No hacen falta resistencias en los botones (se usa el pull-up interno).
 Anotá la distancia que marca el panel cuando una persona está a 3 m, a 2 m y a 1 m. Si no coincide con las zonas (media 1,2-3 m, cerca menos de 1,2 m), ajustá `FAR_CM` y `NEAR_CM`.
 
 ## 5. Flyers (opcional, 5 min)
-1. Generá 3 imágenes 16:9 (1920×1080) en Nano Banana, una por variante A/B/C, con la franja de abajo libre.
-2. Exportalas en **JPG, calidad ~80%, de menos de 420 KB** cada una.
+1. Generá 5 imágenes 16:9 (1920×1080) en Nano Banana, una por publicidad A-E (prompts en `la-filomena-kit.md`), con la franja de abajo libre.
+2. Exportalas en **JPG, calidad ~70%, de menos de 270 KB** cada una (tienen que entrar las 5 en el ESP32).
 3. Panel → **Piezas de la pantalla** → elegí el archivo de cada variante. Se sube al ESP32.
 4. Recargá la pantalla (F5 y "Tocá para iniciar").
 

@@ -2,7 +2,7 @@
 
 **Una pantalla que entiende cuánto le interesa a la gente, y reacciona.** Sin cámaras.
 
-Un ESP32 con un sensor ultrasónico y dos botones va al pie de una pantalla que rota 3 versiones de una misma campaña (experimento A/B/C). El sistema mide:
+Un ESP32 con un sensor ultrasónico y dos botones va al pie de una pantalla que rota 5 publicidades, cada una con su propia promo (experimento A-E). El sistema mide:
 
 | Señal | Cómo | Qué significa |
 |---|---|---|
@@ -12,7 +12,7 @@ Un ESP32 con un sensor ultrasónico y dos botones va al pie de una pantalla que 
 | **👍 / 👎** | botones físicos "Me interesa" / "No estoy interesado" | respuesta explícita |
 | **Escaneó** | el QR abre WhatsApp al comercio con un código único | lead |
 
-Todo se atribuye a la variante que estaba al aire, así que la comparación A/B/C se hace con datos del mundo físico. Solo se miden distancia y tiempo: no hay cámara ni datos personales.
+Todo se atribuye a la variante que estaba al aire, así que la comparación entre publicidades se hace con datos del mundo físico. Solo se miden distancia y tiempo: no hay cámara ni datos personales.
 
 Proyecto para la hackathon **Merry Shipmas 2026**. Es el módulo físico de TrendScope ("Understand culture. Anticipate the market.").
 
