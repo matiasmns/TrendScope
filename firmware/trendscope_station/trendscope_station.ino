@@ -358,6 +358,16 @@ String imageTmpPath(uint8_t i) { return imagePath(i) + ".tmp"; }
 String imageUrl[VARIANT_COUNT];
 String imageUrlKey(uint8_t i) { return String("url") + i; }
 
+// Fotos de fábrica (carpeta media/ del repo). Se usan si no se cargó otra URL desde el panel.
+#define TS_MEDIA "https://raw.githubusercontent.com/matiasmns/TrendScope/main/media/"
+const char* DEFAULT_IMAGE_URLS[VARIANT_COUNT] = {
+  "",                                // A · Langostinos al Fernet (falta foto)
+  TS_MEDIA "rabas-volcan.jpg",       // B · por ahora el póster de rabas
+  TS_MEDIA "c.jpg",                  // C · Gran Picada
+  TS_MEDIA "d.jpg",                  // D · Rabas a la Provenzal
+  TS_MEDIA "e.jpg",                  // E · Pizza negra
+};
+
 bool imageExists(uint8_t i) { return fsReady && LittleFS.exists(imagePath(i)); }
 
 int slotFromArg() {
@@ -393,7 +403,7 @@ void loadStats() {
   if (prefs.getBytesLength("tune") == sizeof(tune)) prefs.getBytes("tune", &tune, sizeof(tune));
   staSsid = prefs.getString("wssid", "");
   staPass = prefs.getString("wpass", "");
-  for (uint8_t i = 0; i < VARIANT_COUNT; i++) imageUrl[i] = prefs.getString(imageUrlKey(i).c_str(), "");
+  for (uint8_t i = 0; i < VARIANT_COUNT; i++) imageUrl[i] = prefs.getString(imageUrlKey(i).c_str(), DEFAULT_IMAGE_URLS[i]);
 }
 
 // ============================================================
