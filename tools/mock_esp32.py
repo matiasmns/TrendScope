@@ -91,16 +91,43 @@ class H(BaseHTTPRequestHandler):
                                                   remainingMs=max(0, int((STATE["offerUntil"] - now) * 1000)),
                                                   size=len(rows), rows=rows)))
         if u.path == "/api/status":
-            vs = [dict(key=v["key"], style=v["style"], passes=12 + i * 3, stops=4 + i, approaches=1 + i, offers=1 + i,
-                       likes=2 + i, dislikes=1, stopDwellMs=(5 + i) * 1000 * (4 + i), airtimeMs=600000) for i, v in enumerate(VARIANTS)]
+            # Datos variados (uno con pocos datos) para ver el ranking y el aviso de muestra chica.
+            demo = [(48, 19, 9, 8, 7, 2, 7), (35, 9, 3, 3, 2, 3, 5), (52, 26, 14, 13, 11, 1, 9), (7, 3, 1, 1, 1, 0, 6), (29, 10, 4, 4, 3, 2, 4)]
+            vs = []
+            for i, v in enumerate(VARIANTS):
+                p, st, ap, of, lk, dl, dw = demo[i % len(demo)]
+                vs.append(dict(key=v["key"], style=v["style"], passes=p, stops=st, approaches=ap, offers=of,
+                               likes=lk, dislikes=dl, stopDwellMs=dw * 1000 * st, airtimeMs=600000 + i * 45000))
             vs.append(dict(key="—", style="sin pantalla", passes=0, stops=0, approaches=0, offers=0, likes=0, dislikes=0,
                            stopDwellMs=0, airtimeMs=0))
-            return self.send(200, json.dumps(dict(distanceCm=187.4, referenceCm=320.0, thresholdCm=290.0, zone="media",
-                                                  calibrating=False, calOk=True, sessionActive=True, sessionMs=4200,
-                                                  sessionApproach=False, screenAlive=STATE["variant"] >= 0,
+            ph = int(now) % 20
+            zone = "lejos" if ph < 8 else ("media" if ph < 15 else "cerca")
+            dist = None if zone == "lejos" else (187.4 if zone == "media" else 92.0)
+            return self.send(200, json.dumps(dict(distanceCm=dist, referenceCm=320.0, thresholdCm=290.0, zone=zone,
+                                                  calibrating=False, calOk=True, sessionActive=zone != "lejos",
+                                                  sessionMs=(ph - 8) * 1000 if zone != "lejos" else 0,
+                                                  sessionApproach=zone == "cerca", screenAlive=STATE["variant"] >= 0,
                                                   variantKey=VARIANTS[STATE["variant"]]["key"] if STATE["variant"] >= 0 else "-",
                                                   clock=time.strftime("%H:%M:%S"), uptimeMs=3_600_000, ip="192.168.4.1",
+                                                  rawCm=dist if dist else 318.0, noiseCm=4.0, calBlockedCm=None,
+                                                  tune=dict(farCm=300, nearCm=120, deltaCm=30, enterMs=400, stopMs=3000,
+                                                            approachMs=1000, gapMs=1200),
+                                                  wifi=dict(ssid="", connected=False, staIp="", apIp="192.168.4.1",
+                                                            apSsid="TrendScope-Station"),
                                                   variants=vs)))
+        if u.path == "/api/live":
+            import math
+            raw, filt = [], []
+            for k in range(60):
+                t = now - (59 - k) * 0.1
+                ph = int(t) % 20
+                base = 318 if ph < 8 else (187 if ph < 15 else 92)
+                r = base + int(6 * math.sin(t * 7))
+                raw.append(-1 if k % 17 == 5 else r)
+                filt.append(base)
+            return self.send(200, json.dumps(dict(raw=raw, filt=filt, threshold=290.0, near=120, reference=320.0)))
+        if u.path == "/api/wifi-scan":
+            return self.send(200, json.dumps([dict(ssid="Celu de Mati", rssi=-48), dict(ssid="La Filomena WiFi", rssi=-71)]))
         if u.path == "/api/sessions":
             return self.send(200, json.dumps([dict(startMs=1000, clock="20:41:07", durationMs=6200, minCm=92.0, kind="se acercó",
                                                    variant="C", code="K7P2", vote=1),

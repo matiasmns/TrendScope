@@ -12,200 +12,239 @@ const char PANEL_HTML[] PROGMEM = R"tshtml(
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>TrendScope Station · Panel</title>
 <style>
-:root{--bg:#f3f5f7;--card:#fff;--ink:#17202a;--muted:#5b6672;--line:#dde4ea;--accent:#0f766e;--danger:#b42318;--ok:#16794c;--warn:#b45309}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,Segoe UI,Roboto,Arial,sans-serif}
-header{background:#111827;color:#fff;padding:18px}header h1{margin:0;font-size:22px}header p{margin:4px 0 0;color:#cbd5e1;font-size:14px}
-.wrap{max-width:1150px;margin:0 auto;padding:0 16px}main{padding:16px 0 32px}
-.toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px}
-button,.button{border:0;border-radius:10px;padding:9px 13px;font-weight:650;background:var(--accent);color:#fff;cursor:pointer;font-size:14px;text-decoration:none}
-button.secondary,.button.secondary{background:#fff;color:var(--ink);border:1px solid var(--line)}button.danger{background:#fff;color:var(--danger);border:1px solid #f0b8b3}
-.pill{display:inline-flex;align-items:center;gap:8px;background:#fff;border:1px solid var(--line);border-radius:999px;padding:7px 12px;font-size:13px;font-weight:650}
-.dot{width:10px;height:10px;border-radius:50%;background:#94a3b8}.dot.on{background:var(--ok)}.dot.warn{background:var(--warn)}.dot.near{background:#dc2626}
-.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
-.label{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:700}
-.value{font-size:26px;font-weight:780;margin-top:6px}.sub{font-size:13px;color:var(--muted);margin-top:3px}
-.wide{margin-top:12px}h2{font-size:17px;margin:0 0 4px}.hint{font-size:13px;color:var(--muted);margin:0 0 10px}
-.tablewrap{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:14px;min-width:760px}
-th,td{padding:9px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}th{color:var(--muted);font-size:12px;text-transform:uppercase}
-td.num{text-align:right;font-variant-numeric:tabular-nums}.empty{padding:18px;text-align:center;color:var(--muted)}
-@media(max-width:820px){.grid{grid-template-columns:repeat(2,1fr)}}
+:root{--b:#f4f3ef;--i:#1d232a;--m:#5b636c;--l:#e1ded6;--a:#0f6b63;--a2:#e3f1ee;--t:#ecebe5;--bad:#b42318}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--b);color:var(--i);font:15px/1.45 system-ui,"Segoe UI",Roboto,Arial,sans-serif}
+.wrap{max-width:1150px;margin:0 auto;padding:0 16px}
+header{background:#fff;border-bottom:1px solid var(--l)}header .wrap{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 16px}
+h1{margin:0;font-size:19px}header p,#hClock,.hint,label,.meta,footer,.lg{color:var(--m);font-size:13px}header p{margin:2px 0 0}#hClock{white-space:nowrap}
+main{padding:14px 0 32px}section{margin-top:14px}h2{font-size:17px;margin:0 0 2px}.hint{margin:0 0 10px}
+.card,.st,.ad,details.cfg{background:#fff;border:1px solid var(--l);border-radius:14px;padding:12px 14px}
+button,.btn{display:inline-flex;align-items:center;justify-content:center;min-height:40px;border:1px solid var(--a);border-radius:10px;padding:0 14px;font:inherit;font-size:14px;font-weight:600;background:var(--a);color:#fff;cursor:pointer;text-decoration:none}
+.s2{background:#fff;color:var(--i);border-color:var(--l)}.dg{background:#fff;color:var(--bad);border-color:#ecb9b3}.dg.x{background:var(--bad);color:#fff}
+:focus-visible{outline:3px solid #7fb8b1;outline-offset:2px}
+input{width:100%;min-height:40px;border:1px solid #cfccc4;border-radius:8px;padding:0 10px;font:inherit}input[type=file]{padding:8px}
+label{display:flex;flex-direction:column;gap:4px}.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+#off{background:#fdecea;border:1px solid #f0b8b3;color:var(--bad);border-radius:12px;padding:10px 14px;margin-bottom:12px;font-weight:600}.stale .live{opacity:.5}
+.status{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}.st{min-width:0;padding:10px 12px}
+.st b{display:block;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--m)}
+.st div{display:flex;align-items:center;gap:7px;font-weight:700;margin-top:3px}
+.st small,.adt small{display:block;color:var(--m);font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dot{flex:none;width:10px;height:10px;border-radius:50%;background:#a5acb4}.ok .dot{background:#1a7f4b}.warn .dot{background:#a8590a}.bad .dot{background:var(--bad)}.bad div{color:var(--bad)}.near .dot{background:var(--a);box-shadow:0 0 0 3px var(--a2)}
+.actions{margin-top:10px}
+#win{border-left:5px solid var(--a);margin:0 0 12px}#win h3{margin:4px 0 2px;font-size:18px}#win p{margin:0}#win.no{border-left-color:#c9c5bb}
+.ads{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:12px}.ad.best{border-color:var(--a);box-shadow:inset 0 0 0 1px var(--a)}
+.adh{display:flex;gap:10px;align-items:flex-start}.adt{flex:1;min-width:0}.adt b{display:block;line-height:1.25}
+.key{flex:none;width:32px;height:32px;border-radius:8px;background:var(--i);color:#fff;display:grid;place-items:center;font-weight:800}
+.tag,.k{display:inline-block;font-size:11.5px;font-weight:700;border-radius:999px;padding:2px 8px;background:var(--t);color:var(--m);white-space:nowrap;margin:0 0 3px 3px}
+.tag.best{background:var(--a);color:#fff}.tag.on,.k2{background:var(--a2);color:var(--a)}.tag.few{background:#fbefdc;color:#8a4a08}.k1{background:#e6eefb;color:#234d8f}.k{margin:0}
+.meta{margin:8px 0 6px}.meta b{color:var(--i)}
+.bar{display:grid;grid-template-columns:112px 1fr 62px;gap:8px;align-items:center;padding:4px 0;font-size:13px}
+.bar i{height:10px;background:var(--t);border-radius:6px;overflow:hidden}.bar s{display:block;height:100%;background:var(--a)}.few .bar s{background:#9fb9b5}
+.bar em{font-style:normal;font-weight:700;line-height:1.1;text-align:right}.bar small{display:block;font-weight:400;font-size:11.5px;color:var(--m)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;margin-top:14px}.two section{margin:0}
+.tw{overflow-x:auto}table{width:100%;min-width:470px;border-collapse:collapse;font-size:14px}th,td{padding:8px;border-bottom:1px solid var(--l);text-align:left;white-space:nowrap}
+th{color:var(--m);font-size:11.5px;text-transform:uppercase}.n{text-align:right}
+.empty{padding:16px;text-align:center;color:var(--m)}canvas{width:100%;height:200px;display:block}
+.lg{display:flex;flex-wrap:wrap;gap:2px 14px;margin-bottom:6px}.lg i{display:inline-block;width:16px;border-top:3px solid;vertical-align:middle;margin-right:5px}
+details.cfg{margin-top:10px;padding:0 14px}summary{cursor:pointer;font-weight:650;min-height:48px;display:flex;align-items:center;gap:8px}
+summary:before{content:"▸";color:var(--m)}[open]>summary:before{content:"▾"}summary::-webkit-details-marker{display:none}
+.body{padding:12px 0 14px;border-top:1px solid var(--l)}
+.kv{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:10px}.kv div{background:var(--b);border-radius:10px;padding:8px 10px;font-size:12.5px;color:var(--m)}.kv b{display:block;color:var(--i);font-size:17px}
+.form{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px;align-items:end}.form .row{grid-column:1/-1}
+.msg{border-radius:10px;padding:8px 12px;margin:0 0 10px;background:var(--t)}.msg.bad{background:#fdecea;color:var(--bad)}.msg.warn{background:#fbefdc;color:#7a4107}.msg.ok{background:var(--a2);color:var(--a)}
+.wf{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}
+.imgs{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}.img{border:1px solid var(--l);border-radius:12px;padding:10px}
+.ph{aspect-ratio:16/9;background:var(--t);border-radius:8px;margin:8px 0;overflow:hidden;display:grid;place-items:center}.ph img{width:100%;height:100%;object-fit:cover}
+.img .row{flex-wrap:nowrap;margin-bottom:8px}.img .row input{flex:1;min-width:0}
+.dz{border:1px dashed #e3a49c;background:#fff8f6;border-radius:12px;padding:12px;margin-top:12px}.dz p{margin:0 0 8px}
+footer{margin-top:18px}
+@media(max-width:900px){.two{grid-template-columns:minmax(0,1fr)}.kv{grid-template-columns:1fr 1fr}}
+@media(max-width:600px){.wrap,header .wrap{padding:0 12px}header .wrap{padding:10px 12px}.status{grid-template-columns:1fr 1fr;gap:8px}.ads,.wf{grid-template-columns:1fr}.bar{grid-template-columns:100px 1fr 56px}canvas{height:170px}header p{display:none}.st small{white-space:normal}.actions>*{flex:1 1 auto}}
 </style></head><body>
-<header><div class="wrap"><h1>TrendScope Station · Panel</h1>
-<p>Qué variante frena, acerca y convence a la gente. Sin cámara: solo distancia y tiempo.</p></div></header>
+<header><div class="wrap"><div><h1>TrendScope Station</h1><p>Panel del local · qué publicidad frena y acerca a la gente. Sin cámara: solo distancia y tiempo.</p></div><span id="hClock">--</span></div></header>
 <main class="wrap">
-<div class="toolbar">
-  <span class="pill"><span id="zoneDot" class="dot"></span><span id="zoneText">--</span></span>
-  <span class="pill"><span id="screenDot" class="dot"></span><span id="screenText">Pantalla --</span></span>
-  <button id="calBtn">Calibrar pasillo vacío</button>
-  <button id="testBtn" class="secondary">Probar oferta</button>
-  <a class="button secondary" href="/api/sessions.csv">Descargar CSV</a>
-  <a class="button secondary" href="/pantalla" target="_blank">Abrir pantalla</a>
-  <button id="resetBtn" class="danger">Reiniciar datos</button>
+<div id="off" role="status" hidden>Sin conexión con el ESP32. ¿Estás en la red TrendScope-Station (o el hotspot)? ¿La placa tiene corriente? Lo de abajo puede estar viejo.</div>
+<div class="status live" id="stat"></div>
+<div class="row actions"><a class="btn" href="/pantalla" target="_blank">Abrir pantalla</a><button id="testBtn" class="s2">Probar oferta</button><a class="btn s2" href="/api/sessions.csv">Descargar CSV</a></div>
+<section class="live">
+<h2>¿Qué publicidad funciona mejor?</h2>
+<p class="hint">Sobre la gente que pasó a menos de 3 m. Se frenó = 3 s o más · se acercó = a menos de 1,2 m (dispara la oferta). Con pocas pasadas, las diferencias pueden ser azar.</p>
+<p id="tot" class="hint" style="font-weight:600;color:var(--i)">--</p>
+<div id="win" class="card no">Cargando…</div>
+<div id="ads" class="ads"></div>
+</section>
+<div class="two">
+<section class="card">
+<h2>Sensor en vivo</h2>
+<div class="lg"><span><i style="color:#b9c0c8"></i>cruda</span><span><i style="color:#0f6b63"></i>filtrada (la que cuenta)</span><span><i style="color:#c0362c;border-style:dashed"></i>umbral</span><span><i style="color:#c27a0a;border-style:dashed"></i>zona cerca</span><span><i style="color:#2f5fb3;border-style:dotted"></i>referencia</span></div>
+<canvas id="live" aria-label="Distancia medida en los últimos 6 segundos"></canvas>
+<p class="hint" id="liveInfo" style="margin:6px 0 0">--</p>
+</section>
+<section class="card">
+<h2>Sesiones recientes</h2>
+<p class="hint">Las últimas 30. Viven en memoria: bajá el CSV antes de apagar.</p>
+<div class="tw"><table><thead><tr><th>Hora</th><th>Qué hizo</th><th class="n">Duración</th><th class="n">Dist. mín.</th><th>Publ.</th><th>Cupón</th><th>Voto</th></tr></thead><tbody id="sbody"></tbody></table>
+<div id="sempty" class="empty">Todavía no pasó nadie.</div></div>
+</section>
 </div>
-<section class="grid">
-  <article class="card"><div class="label">Distancia</div><div id="dist" class="value">--</div><div id="distSub" class="sub">--</div></article>
-  <article class="card"><div class="label">Sesión actual</div><div id="cur" class="value">--</div><div id="curSub" class="sub">--</div></article>
-  <article class="card"><div class="label">Referencia (vacío)</div><div id="ref" class="value">--</div><div id="refSub" class="sub">Calibrar sin gente enfrente</div></article>
-  <article class="card"><div class="label">Total de pasadas</div><div id="tot" class="value">0</div><div id="totSub" class="sub">--</div></article>
+<section>
+<h2>Configuración</h2>
+<p class="hint">Cosas que se tocan poco. Las acciones piden el PIN del panel.</p>
+<details class="cfg"><summary>Calibración y sensor</summary><div class="body">
+<p class="hint">Con el pasillo vacío: el sensor mide 5 s el fondo y lo usa de referencia. Si la línea verde cruza el umbral sin nadie, hay ruido: recalibrá o subí el margen.</p>
+<div id="calMsg"></div>
+<div class="kv"><div>Referencia (vacío)<b id="cRef">--</b></div><div>Umbral de presencia<b id="cThr">--</b></div><div>Ruido medido<b id="cNoise">--</b></div><div>Lectura cruda ahora<b id="cRaw">--</b></div></div>
+<button id="calBtn">Calibrar pasillo vacío</button>
+<details><summary>Ajustes finos (se guardan en el ESP32)</summary>
+<div class="form">
+<label>Lejos: más de (cm)<input type="number" id="t_farCm" min="80" max="400"></label>
+<label>Cerca: menos de (cm)<input type="number" id="t_nearCm" min="30" max="250"></label>
+<label>Margen bajo la referencia (cm)<input type="number" id="t_deltaCm" min="5" max="150"></label>
+<label>Anti-ruido: presencia mínima (ms)<input type="number" id="t_enterMs" min="0" max="3000" step="100"></label>
+<label>Se frenó: desde (ms)<input type="number" id="t_stopMs" min="1000" max="15000" step="500"></label>
+<label>Oferta: cerca durante (ms)<input type="number" id="t_approachMs" min="500" max="6000" step="100"></label>
+<label>Corte tolerado (ms)<input type="number" id="t_gapMs" min="300" max="5000" step="100"></label>
+<div class="row"><button id="tuneSave">Guardar</button><button id="tuneReset" class="s2">Valores de fábrica</button></div>
+</div></details>
+</div></details>
+<details class="cfg"><summary>Internet para la MSI (hotspot)</summary><div class="body">
+<p class="hint">Hotspot del celular en <b>2,4 GHz</b> (iPhone: "Maximizar compatibilidad"). Al guardar, el ESP32 se reinicia conectado: pasá la MSI a ese hotspot y abrí la dirección de abajo. La red <b>TrendScope-Station</b> sigue activa.</p>
+<div id="wifiState" class="msg">--</div>
+<div class="wf"><label>Red (nombre del hotspot)<input id="w_ssid" list="w_list" autocomplete="off"><datalist id="w_list"></datalist></label>
+<label>Clave<input id="w_pass" type="password" autocomplete="off"></label></div>
+<div class="row"><button id="wScan" class="s2">Buscar redes</button><button id="wSave">Guardar y reiniciar</button><button id="wForget" class="dg">Olvidar hotspot</button></div>
+</div></details>
+<details class="cfg"><summary>Fotos de las publicidades</summary><div class="body">
+<p class="hint">Un JPG 16:9 por publicidad (ideal 1920×1080, calidad ~80%, hasta <span id="maxKb">420</span> KB) o la URL de una foto externa (tiene prioridad). Sin foto, la pantalla muestra la diapositiva de texto. Dejá libre la franja de abajo.</p>
+<div id="imgs" class="imgs"></div>
+<p class="hint" id="fsInfo" style="margin:10px 0 0">--</p>
+</div></details>
+<details class="cfg"><summary>Datos: CSV y reiniciar</summary><div class="body">
+<a class="btn" href="/api/sessions.csv">Descargar CSV</a>
+<div class="dz"><p><b>Reiniciar datos</b> borra sesiones y totales. No se puede deshacer: bajá el CSV antes.</p><button id="resetBtn" class="dg x">Reiniciar datos</button></div>
+</div></details>
 </section>
-<section class="card wide">
-  <h2>Sensor en vivo y calibración</h2>
-  <p class="hint">Gris = lectura cruda · verde = filtrada (la que cuenta) · rojo = umbral de presencia · naranja = zona cerca. Si la línea verde cruza el rojo sin nadie enfrente, hay ruido: calibrá de nuevo o subí el margen.</p>
-  <canvas id="live" style="width:100%;height:200px;display:block"></canvas>
-  <p class="hint" id="liveInfo" style="margin-top:6px">--</p>
-  <details style="margin-top:8px"><summary style="cursor:pointer;font-weight:650">Ajustes finos (se guardan en el ESP32)</summary>
-  <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:10px" id="tuneForm">
-    <label class="sub">Lejos: más de (cm)<input type="number" id="t_farCm" min="80" max="400" style="width:100%"></label>
-    <label class="sub">Cerca: menos de (cm)<input type="number" id="t_nearCm" min="30" max="250" style="width:100%"></label>
-    <label class="sub">Margen bajo la referencia (cm)<input type="number" id="t_deltaCm" min="5" max="150" style="width:100%"></label>
-    <label class="sub">Anti-ruido: presencia mínima (ms)<input type="number" id="t_enterMs" min="0" max="3000" step="100" style="width:100%"></label>
-    <label class="sub">Se frenó: desde (ms)<input type="number" id="t_stopMs" min="1000" max="15000" step="500" style="width:100%"></label>
-    <label class="sub">Oferta: cerca durante (ms)<input type="number" id="t_approachMs" min="500" max="6000" step="100" style="width:100%"></label>
-    <label class="sub">Corte tolerado (ms)<input type="number" id="t_gapMs" min="300" max="5000" step="100" style="width:100%"></label>
-    <div style="display:flex;gap:8px;align-items:end"><button id="tuneSave">Guardar</button><button id="tuneReset" class="secondary">Valores de fábrica</button></div>
-  </div></details>
-</section>
-<section class="card wide">
-  <h2>Experimento A/B/C</h2>
-  <p class="hint">Tasas por variante al aire. Una pasada es alguien a menos de 3 m; se frenó = 3 s o más; se acercó = menos de 1,2 m por 1,5 s (dispara la oferta).</p>
-  <div class="tablewrap"><table><thead><tr>
-    <th>Variante</th><th>Al aire</th><th class="num">Pasadas</th><th class="num">Se frenaron</th><th class="num">% frenó</th>
-    <th class="num">Permanencia prom.</th><th class="num">Se acercaron</th><th class="num">Ofertas</th><th class="num">👍 Me interesa</th><th class="num">👎 No interesado</th>
-  </tr></thead><tbody id="vbody"></tbody></table></div>
-</section>
-<section class="card wide">
-  <h2>Internet para la MSI (hotspot)</h2>
-  <p class="hint">Para que la MSI tenga internet durante la prueba: prendé el hotspot del celular en <b>2,4 GHz</b> (en iPhone: "Maximizar compatibilidad"), cargalo acá y el ESP32 se reinicia conectado a él. Después conectá la MSI al mismo hotspot y abrí la dirección que aparece abajo (también sale por el Monitor Serie). La red propia <b>TrendScope-Station</b> sigue activa por si algo falla.</p>
-  <div id="wifiState" class="pill" style="margin-bottom:10px">--</div>
-  <div style="display:grid;grid-template-columns:2fr 2fr auto auto auto;gap:8px;align-items:end">
-    <label class="sub">Red (nombre del hotspot)<input id="w_ssid" list="w_list" style="width:100%"><datalist id="w_list"></datalist></label>
-    <label class="sub">Clave<input id="w_pass" type="password" style="width:100%"></label>
-    <button id="wScan" class="secondary">Buscar redes</button>
-    <button id="wSave">Guardar y reiniciar</button>
-    <button id="wForget" class="danger">Olvidar</button>
-  </div>
-</section>
-<section class="card wide">
-  <h2>Piezas de la pantalla (flyers)</h2>
-  <p class="hint">Un JPG 16:9 por variante (ideal 1920×1080, calidad ~80%, hasta <span id="maxKb">420</span> KB). Sin imagen, la pantalla muestra la diapositiva de texto. Dejá libre la franja de abajo.</p>
-  <div id="imgs" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px"></div>
-  <p class="hint" id="fsInfo" style="margin-top:8px">--</p>
-</section>
-<section class="card wide">
-  <h2>Sesiones recientes</h2>
-  <p class="hint">Las últimas 30. Guardá el CSV antes de apagar: las sesiones viven en memoria (los totales por variante sí se guardan).</p>
-  <div class="tablewrap"><table><thead><tr>
-    <th>Hora</th><th>Qué hizo</th><th class="num">Duración</th><th class="num">Dist. mín.</th><th>Variante</th><th>Cupón</th><th>Voto</th>
-  </tr></thead><tbody id="sbody"></tbody></table><div id="sempty" class="empty">Todavía no pasó nadie.</div></div>
-</section>
-<p class="hint" id="foot">--</p>
+<footer id="foot">--</footer>
 </main>
 <script>
-const $=id=>document.getElementById(id);
-const fmtS=ms=>{if(!ms||ms<0)return'0 s';const s=Math.round(ms/1000);return s<60?s+' s':Math.floor(s/60)+' min '+String(s%60).padStart(2,'0')+' s'};
-const fmtD=v=>(v===null||v===undefined||isNaN(v))?'--':Math.round(v)+' cm';
-const pct=(a,b)=>b?Math.round(100*a/b)+'%':'--';
+const $=id=>document.getElementById(id),MIN=10,D=document,E=encodeURIComponent,T=(id,v)=>$(id).textContent=v;
+const fmtS=ms=>{if(!ms||ms<0)return'0 s';const s=Math.round(ms/1000);if(s<60)return s+' s';const m=Math.floor(s/60);return m<60?m+' min '+String(s%60).padStart(2,'0')+' s':Math.floor(m/60)+' h '+String(m%60).padStart(2,'0')+' min'};
+const nn=v=>v===null||v===undefined||isNaN(v),fmtD=v=>nn(v)?'--':Math.round(v)+' cm';
+const pct=(a,b)=>b?Math.round(100*a/b)+'%':'--',rt=(a,b)=>b?a/b:0;
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-let pin=sessionStorage.getItem('pin')||'';
+const get=async u=>{const o={cache:'no-store'};if(window.AbortSignal&&AbortSignal.timeout)o.signal=AbortSignal.timeout(5000);return (await fetch(u,o)).json()};
+const html=(id,h)=>{const e=$(id);if(e._h!==h){e._h=h;e.innerHTML=h}};
+const loop=(fn,ms)=>{const t=async()=>{await fn();setTimeout(t,ms)};t()};
+let pin=sessionStorage.getItem('pin')||'',cfg=null,fails=0,lastWifi='';
 function askPin(){if(!pin){pin=prompt('PIN del panel')||'';sessionStorage.setItem('pin',pin)}return pin}
-async function admin(path,msg){if(msg&&!confirm(msg))return;const p=askPin();const r=await fetch(path+(path.includes('?')?'&':'?')+'pin='+encodeURIComponent(p),{method:'POST'});
- if(r.status===403){alert('PIN incorrecto');pin='';sessionStorage.removeItem('pin')}refresh();loadSessions()}
+function badPin(){alert('PIN incorrecto');pin='';sessionStorage.removeItem('pin')}
+async function admin(path,msg){if(msg&&!confirm(msg))return;const p=askPin();const r=await fetch(path+(path.includes('?')?'&':'?')+'pin='+E(p),{method:'POST'});
+ if(r.status===403)badPin();refresh();loadSessions()}
 $('calBtn').onclick=()=>admin('/api/calibrate','Sin nadie frente al sensor durante 5 segundos. ¿Calibrar?');
 $('testBtn').onclick=()=>admin('/api/test-offer');
 $('resetBtn').onclick=()=>admin('/api/reset','Se borran sesiones y totales. Descargá el CSV antes. ¿Continuar?');
-const ZONES={cerca:['near','Alguien cerca'],media:['on','Alguien frenado/pasando'],lejos:['','Pasillo vacío'],sin_lectura:['warn','Sensor sin lectura']};
-async function refresh(){try{
- const d=await (await fetch('/api/status',{cache:'no-store'})).json();
- const z=d.calibrating?['warn','Calibrando…']:(ZONES[d.zone]||['','--']);
- $('zoneDot').className='dot '+z[0];$('zoneText').textContent=z[1];
- $('screenDot').className='dot '+(d.screenAlive?'on':'warn');
- $('screenText').textContent=d.screenAlive?('Pantalla: variante '+d.variantKey):'Pantalla sin conectar';
- $('dist').textContent=fmtD(d.distanceCm);$('distSub').textContent='Zona: '+d.zone;
- $('cur').textContent=d.sessionActive?fmtS(d.sessionMs):'--';
- $('curSub').textContent=d.sessionActive?(d.sessionApproach?'Se acercó':(d.sessionMs>=3000?'Se frenó':'Pasando')):'Nadie';
- $('ref').textContent=fmtD(d.referenceCm);
- $('refSub').innerHTML=(d.calBlockedCm!==null&&d.calBlockedCm!==undefined)
-  ?'<b style="color:#b42318">Calibración rechazada: algo tapa el sensor a '+Math.round(d.calBlockedCm)+' cm. Despejá el frente y recalibrá.</b>'
-  :('Umbral: '+fmtD(d.thresholdCm)+(d.calOk?'':' · última calibración sin eco'));
- let tp=0,ts=0;const rows=d.variants.map(v=>{tp+=v.passes;ts+=v.stops;
-  return '<tr><td><b>'+esc(v.key)+'</b> · '+esc(v.style)+'</td><td>'+fmtS(v.airtimeMs)+'</td><td class="num">'+v.passes+'</td><td class="num">'+v.stops+'</td><td class="num">'+pct(v.stops,v.passes)+
-  '</td><td class="num">'+fmtS(v.stops?v.stopDwellMs/v.stops:0)+'</td><td class="num">'+v.approaches+'</td><td class="num">'+v.offers+'</td><td class="num">'+v.likes+'</td><td class="num">'+v.dislikes+'</td></tr>'});
- $('vbody').innerHTML=rows.join('');$('tot').textContent=tp;$('totSub').textContent=ts+' se frenaron ('+pct(ts,tp)+')';
- $('foot').textContent='ESP32 en '+d.ip+' · encendido hace '+fmtS(d.uptimeMs)+(d.clock?(' · hora '+d.clock):' · sin hora (abrí la pantalla)');
-}catch(e){$('zoneText').textContent='Sin conexión con el ESP32'}}
-async function loadSessions(){try{
- const s=await (await fetch('/api/sessions',{cache:'no-store'})).json();
+const title=k=>{const v=cfg&&cfg.variants.find(x=>x.key===k);return v?v.headline:''};
+const st=(n,c,v,s)=>'<div class="st '+c+'"><b>'+n+'</b><div><i class="dot"></i>'+esc(v)+'</div><small>'+esc(s||' ')+'</small></div>';
+const bar=(l,a,b)=>'<div class="bar"><span>'+l+'</span><i><s style="width:'+(b?Math.min(100,100*a/b):0)+'%"></s></i><em>'+pct(a,b)+'<small>'+a+' de '+b+'</small></em></div>';
+async function refresh(){let d;try{d=await get('/api/status');fails=0}catch(e){if(++fails>=2){$('off').hidden=false;D.body.classList.add('stale')}return}
+ $('off').hidden=true;D.body.classList.remove('stale');
+ if(!cfg)get('/api/config').then(c=>cfg=c).catch(()=>{});
+ const blk=!nn(d.calBlockedCm),w=d.wifi||{},S=[];
+ S.push(st('Sensor',...(d.calibrating?['warn','Calibrando…','No te pongas enfrente']:d.zone==='sin_lectura'?['bad','Sin lectura','Revisá cables y alimentación']:
+  blk?['bad','Calibración rechazada','Algo tapa el sensor a '+fmtD(d.calBlockedCm)]:nn(d.referenceCm)?['warn','Sin calibrar','Calibrá con el pasillo vacío']:
+  [d.calOk?'ok':'warn','Funciona',d.calOk?'Fondo a '+fmtD(d.referenceCm):'Última calibración sin eco'])));
+ S.push(st('Pantalla',d.screenAlive?'ok':'warn',d.screenAlive?'Mostrando '+d.variantKey:'Sin conectar',d.screenAlive?title(d.variantKey):'Abrila en la MSI, en primer plano'));
+ S.push(d.sessionActive?st('Enfrente ahora',d.sessionApproach?'near':'ok',(d.sessionApproach?'Se acercó':d.sessionMs>=((d.tune&&d.tune.stopMs)||3000)?'Se frenó':'Pasando')+' · '+fmtS(d.sessionMs),nn(d.distanceCm)?'':'A '+fmtD(d.distanceCm))
+  :st('Enfrente ahora','','Nadie',d.zone==='lejos'?'Pasillo vacío':''));
+ S.push(st('Internet',w.connected?'ok':w.ssid?'warn':'',w.connected?'Hotspot':w.ssid?'No conecta':'Solo red propia',w.connected?w.ssid+' · '+w.staIp:w.ssid?w.ssid+' (¿clave? ¿2,4 GHz?)':'La MSI no tiene internet'));
+ html('stat',S.join(''));
+ T('cRef',fmtD(d.referenceCm));T('cThr',fmtD(d.thresholdCm));
+ T('cNoise',nn(d.noiseCm)?'--':'±'+Math.round(d.noiseCm)+' cm');T('cRaw',fmtD(d.rawCm));
+ html('calMsg',blk?'<p class="msg bad"><b>Calibración rechazada:</b> algo tapa el sensor a '+fmtD(d.calBlockedCm)+'. Despejá el frente y recalibrá.</p>':d.calibrating?'<p class="msg warn">Calibrando… no te pongas enfrente.</p>':!d.calOk&&!nn(d.referenceCm)?'<p class="msg warn">La última calibración no tuvo eco: sigue la referencia anterior.</p>':'');
+ renderAds(d);fillTune(d.tune);
+ const ws=JSON.stringify(w);if(ws!==lastWifi){lastWifi=ws;showWifi(d.wifi)}
+ T('hClock',d.clock||'sin hora');
+ T('foot','ESP32 en '+d.ip+' · encendido hace '+fmtS(d.uptimeMs)+(d.clock?' · hora '+d.clock:' · sin hora (abrí la pantalla)'));
+}
+function renderAds(d){
+ const vs=d.variants.filter(v=>v.key!=='—'),no=d.variants.find(v=>v.key==='—'),sc=v=>rt(v.approaches,v.passes),ok=vs.filter(v=>v.passes>=MIN);let tp=0,ts=0,ta=0,best=null;
+ vs.forEach(v=>{tp+=v.passes;ts+=v.stops;ta+=v.approaches});
+ if(ok.length>=2){best=ok.reduce((a,b)=>sc(b)>sc(a)||(sc(b)===sc(a)&&rt(b.stops,b.passes)>rt(a.stops,a.passes))?b:a);if(!sc(best))best=null}
+ html('tot',tp+' pasadas en total · '+pct(ts,tp)+' se frenó · '+pct(ta,tp)+' se acercó'+(no&&no.passes?' · '+no.passes+' con la pantalla apagada (no cuentan)':''));
+ if(best){let a=0,p=0;ok.forEach(v=>{if(v!==best){a+=v.approaches;p+=v.passes}});const avg=rt(a,p),df=Math.round(100*(sc(best)-avg));
+  $('win').className='card';
+  html('win','<span class="tag best" style="margin:0">Va ganando</span><h3>Publicidad '+esc(best.key)+' · '+esc(title(best.key)||best.style)+'</h3><p>Se acercó el <b>'+pct(best.approaches,best.passes)+'</b> de los que pasaron ('+best.approaches+' de '+best.passes+')'+(df>0?', '+df+' puntos más que el promedio del resto ('+Math.round(100*avg)+'%).':', parejo con el resto.')+(best.passes<30?' Todavía es una tendencia: conviene juntar más pasadas.':'')+'</p>')}
+ else{$('win').className='card no';html('win','<b>Todavía no hay ganadora.</b> Hacen falta al menos '+MIN+' pasadas en 2 publicidades para comparar.')}
+ html('ads',vs.map(v=>{const few=v.passes<MIN,on=d.screenAlive&&d.variantKey===v.key;
+  return '<article class="ad'+(v===best?' best':'')+(few?' few':'')+'"><div class="adh"><span class="key">'+esc(v.key)+'</span><div class="adt"><b>'+esc(title(v.key)||v.style)+'</b><small>'+esc(v.style)+'</small></div><div>'+
+  (v===best?'<span class="tag best">Mejor</span>':'')+(on?'<span class="tag on">En pantalla</span>':'')+(few?'<span class="tag few">Pocos datos</span>':'')+'</div></div>'+
+  '<div class="meta"><b>'+v.passes+' pasadas</b> · '+fmtS(v.airtimeMs)+' al aire'+(v.stops?' · frenadas de '+fmtS(v.stopDwellMs/v.stops)+' prom.':'')+'</div>'+
+  bar('Se frenó',v.stops,v.passes)+bar('Se acercó',v.approaches,v.passes)+bar('Recibió oferta',v.offers,v.passes)+bar('👍 de los votos',v.likes,v.likes+v.dislikes)+'</article>'}).join(''))}
+const KC={'se frenó':'k1','se acercó':'k2'};
+async function loadSessions(){try{const s=await get('/api/sessions');
  $('sempty').style.display=s.length?'none':'block';
- $('sbody').innerHTML=s.map(e=>'<tr><td>'+esc(e.clock||fmtS(e.startMs))+'</td><td>'+esc(e.kind)+'</td><td class="num">'+fmtS(e.durationMs)+'</td><td class="num">'+fmtD(e.minCm)+
-  '</td><td>'+esc(e.variant)+'</td><td>'+esc(e.code||'')+'</td><td>'+(e.vote>0?'👍':e.vote<0?'👎':'')+'</td></tr>').join('');
-}catch(e){}}
-async function loadImages(){try{
- const d=await (await fetch('/api/images',{cache:'no-store'})).json();
- $('maxKb').textContent=Math.round(d.maxBytes/1024);
- $('fsInfo').textContent=d.fsOk?('Espacio usado: '+Math.round(d.usedBytes/1024)+' de '+Math.round(d.totalBytes/1024)+' KB'):'Memoria de archivos no disponible';
- $('imgs').innerHTML=d.images.map(im=>'<div style="border:1px solid var(--line);border-radius:12px;padding:10px">'+
-  '<b>Variante '+esc(im.key)+'</b><div style="aspect-ratio:16/9;background:#e5e7eb;border-radius:8px;margin:8px 0;overflow:hidden">'+
-  ((im.extUrl||im.url)?'<img src="'+esc(im.extUrl||im.url)+'" style="width:100%;height:100%;object-fit:cover" onerror="this.replaceWith(Object.assign(document.createElement(\'div\'),{className:\'empty\',textContent:\'No se pudo cargar la foto\'}))">':'<div class="empty">Sin imagen (usa texto)</div>')+'</div>'+
-  '<div class="sub" style="margin-bottom:4px">'+(im.extUrl?'Usando <b>foto externa</b> (URL)':(im.url?'Usando foto guardada en el ESP32':'Sin foto'))+'</div>'+
-  '<div style="display:flex;gap:6px;margin-bottom:6px"><input data-urlslot="'+esc(im.key)+'" value="'+esc(im.extUrl)+'" placeholder="https://… (foto por fuera del ESP32)" style="flex:1;min-width:0">'+
-  '<button class="secondary" data-saveurl="'+esc(im.key)+'">Usar URL</button></div>'+
-  '<input type="file" accept="image/jpeg" data-slot="'+esc(im.key)+'"> '+(im.url?'<button class="danger" data-del="'+esc(im.key)+'">Quitar</button> <span class="hint">'+Math.round(im.bytes/1024)+' KB</span>':'')+'</div>').join('');
- document.querySelectorAll('button[data-saveurl]').forEach(b=>b.onclick=async()=>{const k=b.dataset.saveurl;
-  const u=document.querySelector('input[data-urlslot="'+k+'"]').value.trim();const p=askPin();
-  const r=await fetch('/api/image-url?slot='+k+'&url='+encodeURIComponent(u)+'&pin='+encodeURIComponent(p),{method:'POST'});
+ html('sbody',s.map(e=>'<tr><td>'+esc(e.clock||fmtS(e.startMs))+'</td><td><span class="k '+(KC[e.kind]||'')+'">'+esc(e.kind)+'</span></td><td class="n">'+fmtS(e.durationMs)+'</td><td class="n">'+fmtD(e.minCm)+
+  '</td><td>'+esc(e.variant)+'</td><td>'+esc(e.code||'')+'</td><td>'+(e.vote>0?'👍':e.vote<0?'👎':'')+'</td></tr>').join(''))}catch(e){}}
+async function loadImages(){try{const d=await get('/api/images');
+ T('maxKb',Math.round(d.maxBytes/1024));
+ T('fsInfo',d.fsOk?'Espacio usado: '+Math.round(d.usedBytes/1024)+' de '+Math.round(d.totalBytes/1024)+' KB':'Memoria de archivos no disponible');
+ $('imgs').innerHTML=d.images.map(im=>{const k=esc(im.key);return '<div class="img"><b>Publicidad '+k+'</b> <small class="hint">'+esc(title(im.key))+'</small><div class="ph">'+
+  (im.extUrl||im.url?'<img alt="" src="'+esc(im.extUrl||im.url)+'" onerror="this.outerHTML=\'<div class=empty>No se pudo cargar la foto</div>\'">':'<div class="empty">Sin foto (usa texto)</div>')+'</div>'+
+  '<p class="hint">'+(im.extUrl?'Usando <b>foto externa</b> (URL)':im.url?'Usando foto guardada en el ESP32 · '+Math.round(im.bytes/1024)+' KB':'Sin foto')+'</p>'+
+  '<div class="row"><input data-urlslot="'+k+'" value="'+esc(im.extUrl)+'" placeholder="https://… (foto externa)" aria-label="URL de la foto '+k+'"><button class="s2" data-saveurl="'+k+'">Usar URL</button></div>'+
+  '<label>Subir JPG<input type="file" accept="image/jpeg" data-slot="'+k+'"></label>'+(im.url?'<button class="dg" style="margin-top:8px" data-del="'+k+'">Quitar foto guardada</button>':'')+'</div>'}).join('');
+ D.querySelectorAll('button[data-saveurl]').forEach(b=>b.onclick=async()=>{const k=b.dataset.saveurl;
+  const u=D.querySelector('input[data-urlslot="'+k+'"]').value.trim();const p=askPin();
+  const r=await fetch('/api/image-url?slot='+k+'&url='+E(u)+'&pin='+E(p),{method:'POST'});
   let msg='';try{msg=(await r.json()).error||''}catch(e){}
-  if(r.status===403){alert('PIN incorrecto');pin='';sessionStorage.removeItem('pin');return}
+  if(r.status===403){badPin();return}
   alert(r.ok?(u?'Listo: la publicidad '+k+' usa la foto externa. Recargá la pantalla.':'Listo: se quitó la URL de '+k+'.'):'No se pudo guardar: '+msg);loadImages()});
- document.querySelectorAll('input[data-slot]').forEach(inp=>inp.onchange=()=>uploadImage(inp.dataset.slot,inp.files[0]));
- document.querySelectorAll('button[data-del]').forEach(b=>b.onclick=()=>admin('/api/image-delete?slot='+b.dataset.del,'¿Quitar la imagen '+b.dataset.del+'?').then(loadImages));
-}catch(e){}}
+ D.querySelectorAll('input[data-slot]').forEach(inp=>inp.onchange=()=>uploadImage(inp.dataset.slot,inp.files[0]));
+ D.querySelectorAll('button[data-del]').forEach(b=>b.onclick=()=>admin('/api/image-delete?slot='+b.dataset.del,'¿Quitar la imagen '+b.dataset.del+'?').then(loadImages));
+}catch(e){T('fsInfo','No se pudieron leer las fotos (¿sin conexión?)')}}
 async function uploadImage(slot,file){if(!file)return;const p=askPin();const fd=new FormData();fd.append('file',file,slot.toLowerCase()+'.jpg');
- $('fsInfo').textContent='Subiendo '+slot+'…';
- const r=await fetch('/api/upload?slot='+slot+'&pin='+encodeURIComponent(p),{method:'POST',body:fd});
+ T('fsInfo','Subiendo '+slot+'…');
+ const r=await fetch('/api/upload?slot='+slot+'&pin='+E(p),{method:'POST',body:fd});
  let msg='';try{msg=(await r.json()).error||''}catch(e){}
  if(r.status===403){pin='';sessionStorage.removeItem('pin')}
- if(!r.ok)alert('No se pudo subir: '+(msg||('HTTP '+r.status)));loadImages()}
-// ---------- Sensor en vivo ----------
-async function drawLive(){try{
- const d=await (await fetch('/api/live',{cache:'no-store'})).json();
- const c=$('live'),ctx=c.getContext('2d'),w=c.clientWidth||900,h=200,dpr=window.devicePixelRatio||1;
+ if(!r.ok)alert('No se pudo subir: '+(msg||'HTTP '+r.status));loadImages()}
+async function drawLive(){try{const d=await get('/api/live');
+ const c=$('live'),ctx=c.getContext('2d'),w=c.clientWidth||900,h=c.clientHeight||200,dpr=window.devicePixelRatio||1;
  c.width=w*dpr;c.height=h*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);
- const max=Math.max(350,(d.reference||0)+30),y=v=>8+(1-v/max)*(h-24),n=Math.max(d.raw.length,2),x=i=>40+i*(w-50)/(n-1);
- ctx.font='11px system-ui';ctx.fillStyle='#64748b';
- for(const v of [0,100,200,300]){ctx.strokeStyle='#eef2f6';ctx.beginPath();ctx.moveTo(40,y(v));ctx.lineTo(w-10,y(v));ctx.stroke();ctx.fillText(v+' cm',2,y(v)+4)}
- const hline=(v,col,dash)=>{if(v===null||v===undefined)return;ctx.strokeStyle=col;ctx.setLineDash(dash);ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(40,y(v));ctx.lineTo(w-10,y(v));ctx.stroke();ctx.setLineDash([])};
- hline(d.threshold,'#dc2626',[6,4]);hline(d.near,'#f59e0b',[3,3]);hline(d.reference,'#2563eb',[1,4]);
+ const max=Math.max(350,(d.reference||0)+30),y=v=>8+(1-v/max)*(h-24),n=Math.max(d.raw.length,2),x=i=>44+i*(w-52)/(n-1);
+ const ln=(v,col,dash,lw)=>{if(nn(v))return;ctx.strokeStyle=col;ctx.setLineDash(dash);ctx.lineWidth=lw;ctx.beginPath();ctx.moveTo(44,y(v));ctx.lineTo(w-8,y(v));ctx.stroke();ctx.setLineDash([])};
+ ctx.font='11px system-ui';ctx.fillStyle='#5b636c';
+ for(const v of [0,100,200,300]){ln(v,'#efede8',[],1);ctx.fillText(v+' cm',2,y(v)+4)}
+ ln(d.threshold,'#c0362c',[6,4],1.5);ln(d.near,'#c27a0a',[3,3],1.5);ln(d.reference,'#2f5fb3',[1,4],1.5);
  const line=(arr,col,lw)=>{ctx.strokeStyle=col;ctx.lineWidth=lw;ctx.beginPath();let pen=false;
   arr.forEach((v,i)=>{if(v<0){pen=false;return}if(!pen){ctx.moveTo(x(i),y(v));pen=true}else ctx.lineTo(x(i),y(v))});ctx.stroke()};
- line(d.raw,'#cbd5e1',1.5);line(d.filt,'#0f766e',2.5);
+ line(d.raw,'#b9c0c8',1.5);line(d.filt,'#0f6b63',2.5);
  const valid=d.raw.filter(v=>v>=0),miss=d.raw.length-valid.length;
  let spread='--';if(valid.length>3){const m=[...valid].sort((a,b)=>a-b),med=m[m.length>>1];const dev=m.map(v=>Math.abs(v-med)).sort((a,b)=>a-b);spread=dev[dev.length>>1]+' cm'}
- $('liveInfo').textContent='Últimos 6 s · lecturas sin eco: '+miss+' de '+d.raw.length+' · variación típica: '+spread+(d.reference?' · referencia '+Math.round(d.reference)+' cm':' · sin calibrar');
-}catch(e){}}
+ T('liveInfo','Últimos 6 s · lecturas sin eco: '+miss+' de '+d.raw.length+' · variación típica: '+spread+(d.reference?' · referencia '+Math.round(d.reference)+' cm':' · sin calibrar'));
+}catch(e){T('liveInfo','Sin datos del sensor en vivo')}}
 let tuneLoaded=false;
 function fillTune(t){if(tuneLoaded||!t)return;for(const k in t){const el=$('t_'+k);if(el)el.value=t[k]}tuneLoaded=true}
-$('tuneSave').onclick=async()=>{const p=askPin();const q=['farCm','nearCm','deltaCm','enterMs','stopMs','approachMs','gapMs'].map(k=>k+'='+encodeURIComponent($('t_'+k).value)).join('&');
- const r=await fetch('/api/tune?'+q+'&pin='+encodeURIComponent(p),{method:'POST'});if(r.status===403){alert('PIN incorrecto');pin='';sessionStorage.removeItem('pin');return}
+$('tuneSave').onclick=async()=>{const p=askPin();const q=['farCm','nearCm','deltaCm','enterMs','stopMs','approachMs','gapMs'].map(k=>k+'='+E($('t_'+k).value)).join('&');
+ const r=await fetch('/api/tune?'+q+'&pin='+E(p),{method:'POST'});if(r.status===403){badPin();return}
  tuneLoaded=false;alert(r.ok?'Ajustes guardados':'No se pudo guardar')};
 $('tuneReset').onclick=async()=>{if(!confirm('¿Volver a los valores de fábrica?'))return;await admin('/api/tune?reset=1');tuneLoaded=false};
-// ---------- Wi-Fi / hotspot ----------
-function showWifi(wf){if(!wf)return;const s=$('wifiState');
- if(wf.connected){s.innerHTML='<span class="dot on"></span> Conectado a <b>'+esc(wf.ssid)+'</b> · abrí desde la MSI: <a href="http://'+esc(wf.staIp)+'/pantalla">http://'+esc(wf.staIp)+'/pantalla</a> y <a href="http://'+esc(wf.staIp)+'/">panel</a>'}
- else if(wf.ssid){s.innerHTML='<span class="dot warn"></span> Guardado <b>'+esc(wf.ssid)+'</b> pero no conecta (¿clave? ¿2,4 GHz?). Solo red propia '+esc(wf.apSsid)+' ('+esc(wf.apIp)+')'}
- else{s.innerHTML='<span class="dot"></span> Sin hotspot: solo red propia '+esc(wf.apSsid)+' ('+esc(wf.apIp)+'). La MSI no tiene internet en este modo.'}
+function showWifi(wf){if(!wf)return;const s=$('wifiState'),ap=' '+esc(wf.apSsid)+' ('+esc(wf.apIp)+')',u='http://'+esc(wf.staIp);
+ s.className='msg '+(wf.connected?'ok':wf.ssid?'warn':'');
+ s.innerHTML=wf.connected?'Conectado a <b>'+esc(wf.ssid)+'</b>. Desde la MSI abrí <a href="'+u+'/pantalla">'+u+'/pantalla</a> y el <a href="'+u+'/">panel</a>.'
+  :wf.ssid?'Guardado <b>'+esc(wf.ssid)+'</b> pero no conecta (¿clave? ¿2,4 GHz?). Solo red propia'+ap+'.':'Sin hotspot: solo red propia'+ap+'. La MSI no tiene internet en este modo.';
  if(!$('w_ssid').value&&wf.ssid)$('w_ssid').value=wf.ssid}
-$('wScan').onclick=async()=>{$('wScan').textContent='Buscando…';try{const l=await (await fetch('/api/wifi-scan',{cache:'no-store'})).json();
+$('wScan').onclick=async()=>{T('wScan','Buscando…');try{const l=await (await fetch('/api/wifi-scan',{cache:'no-store'})).json();
  $('w_list').innerHTML=l.map(n=>'<option value="'+esc(n.ssid)+'">'+esc(n.ssid)+' ('+n.rssi+' dBm)</option>').join('');
- if(l.length&&!$('w_ssid').value)$('w_ssid').value=l[0].ssid;$('wScan').textContent='Buscar redes ('+l.length+')'}catch(e){$('wScan').textContent='Buscar redes'}};
+ if(l.length&&!$('w_ssid').value)$('w_ssid').value=l[0].ssid;T('wScan','Buscar redes ('+l.length+')')}catch(e){T('wScan','Buscar redes')}};
 $('wSave').onclick=async()=>{const ss=$('w_ssid').value.trim();if(!ss){alert('Escribí el nombre del hotspot');return}
  if(!confirm('El ESP32 se reinicia y se conecta a "'+ss+'". Después conectá la MSI a ese hotspot y abrí la dirección que muestra el Monitor Serie (o volvé a TrendScope-Station → http://192.168.4.1/ para verla). ¿Seguir?'))return;
- const p=askPin();const r=await fetch('/api/wifi?ssid='+encodeURIComponent(ss)+'&pass='+encodeURIComponent($('w_pass').value)+'&pin='+encodeURIComponent(p),{method:'POST'});
- if(r.status===403){alert('PIN incorrecto');pin='';sessionStorage.removeItem('pin');return}alert(r.ok?'Guardado. El ESP32 se reinicia en 2 s.':'No se pudo guardar')};
+ const p=askPin();const r=await fetch('/api/wifi?ssid='+E(ss)+'&pass='+E($('w_pass').value)+'&pin='+E(p),{method:'POST'});
+ if(r.status===403){badPin();return}alert(r.ok?'Guardado. El ESP32 se reinicia en 2 s.':'No se pudo guardar')};
 $('wForget').onclick=()=>admin('/api/wifi?forget=1','¿Olvidar el hotspot? El ESP32 se reinicia solo con su red propia.');
-async function refreshExtras(){try{const d=await (await fetch('/api/status',{cache:'no-store'})).json();fillTune(d.tune);showWifi(d.wifi)}catch(e){}}
-refresh();loadSessions();loadImages();refreshExtras();drawLive();
-setInterval(refresh,700);setInterval(loadSessions,3000);setInterval(drawLive,1000);setInterval(refreshExtras,5000);
+get('/api/config').then(c=>{cfg=c;loadImages()}).catch(loadImages);
+loop(refresh,700);loop(loadSessions,3000);loop(drawLive,1000);
 </script></body></html>
 )tshtml";
 
