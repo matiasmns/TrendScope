@@ -7,7 +7,7 @@ Hay dos formas de usarla:
 - **Nube (para los jueces):** Supabase guarda los datos y Vercel publica el link.
 
 ## 1. Supabase (5 min) · lo hacés vos
-1. Entrá a supabase.com → **New project** (región **South America (São Paulo)**). Anotá la clave de la base en tu gestor de contraseñas.
+1. Entrá a supabase.com → **New project** (región **West US (Oregon)**, la que ya elegiste). Anotá la clave de la base en tu gestor de contraseñas.
 2. **SQL Editor** → pegá el contenido de `web/supabase/schema.sql` → **Run**.
 3. **Project Settings → API**: copiá la **Project URL** y la **service_role key**. La service_role es secreta: va solo en Vercel o en `.env.local`, nunca en el repo ni en el ESP32.
 
@@ -19,7 +19,7 @@ Hay dos formas de usarla:
    - `SUPABASE_SERVICE_ROLE_KEY` = la service_role key
    - `DEVICE_TOKENS` = la línea `filomena-01:<hash>` que está en `web/.env.local` (es el **hash**, no el token)
    - `DEMO_DEVICE` = `filomena-01`
-4. **Deploy**. Vas a tener una URL tipo `https://trendscope-xxxx.vercel.app`. La región ya queda fijada en São Paulo (`web/vercel.json`).
+4. **Deploy**. Vas a tener una URL tipo `https://trendscope-xxxx.vercel.app`. La región de Vercel queda fijada en Oregon (`pdx1`, en `web/vercel.json`), al lado de la base.
 
 ## 3. Apuntar el ESP32 a la nube
 1. En `firmware/trendscope_station_v2/secrets.h` (la v1 de `firmware/trendscope_station/` no manda datos a la nube), cambiá `TS_CLOUD_URL` por la URL de Vercel (sin `/` al final).
