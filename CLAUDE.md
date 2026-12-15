@@ -104,7 +104,11 @@
   - avisos de 15 s.
 - **Panel** rediseñado por una auditoría UX/UI: estado arriba, "Va ganando", una tarjeta por aviso y configuración plegable.
 
-### Nube (`web/`, Next.js 16 + Supabase; **hecha, sin deploy**)
+### Nube (`web/`, Next.js 16 + Supabase; **DESPLEGADA el 15 dic**)
+> - **Link vivo:** https://trendscope-seven-gamma.vercel.app (`/demo` para los jueces). Supabase del usuario en Oregon (`rybcdtorsqmkppfayngi`), Vercel en `pdx1`.
+> - **Vercel despliega desde `santullidev/trendscope`** (copia privada del usuario), no desde el repo de Matías. `origin` empuja a los dos repos: un `git push origin main` actualiza GitHub de Matías y redespliega.
+> - Probado en producción: token malo → 401, evento válido → guardado, reenvío → duplicado descartado.
+
 - `POST /api/ingest`: lotes del ESP32 con token Bearer (en el servidor solo vive el hash), validación con zod, idempotente por `(device_id, uid)`.
 - `GET /api/insights`: embudo y ganador (con 10 pasadas o más).
 - `GET /api/devices/{id}/playlist`: hoy devuelve la playlist de fábrica.
