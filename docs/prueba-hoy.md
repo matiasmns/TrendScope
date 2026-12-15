@@ -30,7 +30,7 @@ No hacen falta resistencias en los botones (se usa el pull-up interno).
 ## 2. Subir el firmware (5 min; la primera compilación puede tardar 3-10 min)
 1. Enchufá el ESP32 a la MSI por USB.
 2. En el Arduino IDE: **Archivo → Abrir** → `trendscope-station/firmware/trendscope_station/trendscope_station.ino`.
-3. **Herramientas → Placa → esp32 → ESP32C6 Dev Module**, y **Herramientas → USB CDC On Boot → Enabled** (si no, el Monitor Serie no muestra nada).
+3. **Herramientas → Placa → esp32 → ESP32C6 Dev Module**, **Herramientas → USB CDC On Boot → Enabled** (si no, el Monitor Serie no muestra nada) y **Herramientas → Partition Scheme → "No OTA (2MB APP/2MB SPIFFS)"** (con el envío a la nube, el programa no entra en el esquema por defecto).
 4. **Herramientas → Puerto** → el COM que aparece al enchufar.
 5. **Subir** (→). Si se queda en `Connecting.....`, mantené apretado el botón **BOOT** de la placa hasta que empiece a escribir.
 6. **Herramientas → Monitor Serie** a **115200**. Tiene que decir:

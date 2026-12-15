@@ -254,100 +254,223 @@ const char SCREEN_HTML[] PROGMEM = R"tshtml(
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>TrendScope Station</title>
 <style>
-*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;font-family:system-ui,Segoe UI,Roboto,Arial,sans-serif;cursor:none}
-#slide{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;padding:6vw;transition:background .6s,color .6s}
-#headline{font-size:clamp(40px,7.5vw,120px);font-weight:850;line-height:1.02;margin:0;letter-spacing:-.02em}
-#sub{font-size:clamp(20px,3vw,46px);margin:2.2vh 0 0;opacity:.85}
-#slide{background-size:cover;background-position:center}
-#slide.img #headline,#slide.img #sub{display:none}
-#cta{position:absolute;left:0;right:0;bottom:0;padding:3vh 6vw;display:flex;justify-content:space-between;gap:20px;font-size:clamp(16px,1.9vw,28px);font-weight:650}
-#slide.img #cta{background:rgba(0,0,0,.62);color:#fff}
-#overlay{position:absolute;inset:0;display:none;align-items:center;justify-content:center;gap:5vw;padding:5vw;background:#0b1220;color:#fff}
-#overlay.show{display:flex;animation:pop .35s ease-out}
-#overlay.hide{animation:fade .45s ease-in forwards}
-@keyframes fade{to{opacity:0;transform:scale(.98)}}
-#qrbox{transition:opacity .3s}
-@keyframes pop{from{transform:scale(.96);opacity:0}to{transform:scale(1);opacity:1}}
-#otext{max-width:52vw}#otitle{font-size:clamp(36px,5.5vw,90px);font-weight:850;margin:0;line-height:1.05}
-#obody{font-size:clamp(18px,2.4vw,38px);margin:2.5vh 0;opacity:.9}
-#ocode{display:inline-block;font-size:clamp(28px,4vw,64px);font-weight:850;letter-spacing:.2em;background:#facc15;color:#111827;padding:.15em .5em;border-radius:14px}
-#ohint{font-size:clamp(14px,1.6vw,24px);opacity:.75;margin-top:2vh}
-#qrbox{background:#fff;padding:2vh;border-radius:20px}canvas{display:block;width:min(38vh,30vw);height:min(38vh,30vw);image-rendering:pixelated}
-#bar{position:absolute;left:0;bottom:0;height:8px;background:#facc15;width:0}
-#thanks{position:absolute;inset:0;display:none;align-items:center;justify-content:center;font-size:clamp(40px,7vw,110px);font-weight:850;background:rgba(15,118,110,.95);color:#fff}
-#thanks.show{display:flex}
-#nudge{position:absolute;left:50%;top:7vh;transform:translateX(-50%) translateY(-30px);opacity:0;pointer-events:none;
- background:#facc15;color:#111827;font-weight:850;font-size:clamp(26px,3.6vw,56px);padding:.45em 1.1em;border-radius:999px;
- box-shadow:0 12px 40px rgba(0,0,0,.35);transition:opacity .35s,transform .35s;white-space:nowrap}
-#nudge.show{opacity:1;transform:translateX(-50%) translateY(0);animation:pulse 1.6s ease-in-out infinite}
-@keyframes pulse{0%,100%{box-shadow:0 12px 40px rgba(0,0,0,.35)}50%{box-shadow:0 12px 60px rgba(250,204,21,.65)}}
-#status{position:absolute;top:12px;right:12px;width:12px;height:12px;border-radius:50%;background:#16a34a;opacity:.6}
-#status.off{background:#dc2626;opacity:1}
-#start{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:16px;background:#111827;color:#fff;cursor:pointer;font-size:24px;text-align:center}
-#start small{font-size:16px;opacity:.7}
+/* Pantalla v2 (auditoría comercial, 13 dic 2026).
+   Tamaños pensados para leerse a distancia en una TV de 43" 1080p (0,5 mm por px):
+   texto para 3 m >= ~9,5vh (100 px); para 1-1,5 m >= ~4,8vh (52 px). Contraste >= 4,5:1.
+   Un solo elemento animado por estado, pulsos lentos (WCAG 2.3.1 / 2.2.2). */
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#0b0f14;color:#fff;font-family:system-ui,"Segoe UI",Roboto,Arial,sans-serif;cursor:none}
+.layer{position:absolute;inset:0}
+/* E1 · avisos: dos capas para fundido cruzado + zoom lento de la foto */
+.bg{position:absolute;inset:0;background:#111 center/cover no-repeat;opacity:0;transition:opacity .8s ease}
+.bg.on{opacity:1}
+.bg.kb{animation:kb 16s linear forwards}
+@keyframes kb{from{transform:scale(1)}to{transform:scale(1.045)}}
+.bg.tpl{background-image:radial-gradient(120% 90% at 85% 15%,rgba(255,255,255,.16),transparent 60%),
+ repeating-linear-gradient(135deg,rgba(255,255,255,.05) 0 2px,transparent 2px 26px)}
+#tpltext{position:absolute;left:6vw;right:30vw;top:16vh;opacity:0;transition:opacity .6s}
+#tpltext.on{opacity:1}
+#tplhead{font-size:11vh;font-weight:850;line-height:1.02;margin:0;letter-spacing:-.02em}
+#tplsub{font-size:4.6vh;margin:2.4vh 0 0;opacity:.9;max-width:60vw}
+#shade{position:absolute;left:0;right:0;bottom:0;height:42vh;background:linear-gradient(to top,rgba(0,0,0,.72),transparent)}
+/* Gancho de la promo en cada aviso: se entiende en 3 s y se lee a 3 m */
+#hook{position:absolute;left:4vw;bottom:12vh;background:#facc15;color:#111827;border-radius:2.4vh;padding:1.6vh 3vh 1.8vh;
+ box-shadow:0 1.5vh 5vh rgba(0,0,0,.45);transition:opacity .5s,transform .5s;max-width:62vw}
+#hook small{display:block;font-size:4.4vh;font-weight:700;line-height:1.1}
+#hook b{display:block;font-size:9.6vh;font-weight:900;line-height:1.02;letter-spacing:-.01em}
+#hook.off{opacity:0;transform:translateY(2vh)}
+/* Franja inferior: botones donde están físicamente + marca + "sin cámara" */
+#strip{position:absolute;left:0;right:0;bottom:0;height:9vh;display:flex;align-items:center;justify-content:space-between;gap:2vw;
+ padding:0 2.5vw;background:rgba(8,10,14,.82);font-size:3.1vh;font-weight:700}
+#strip .btn{display:flex;align-items:center;gap:1.2vh;padding:.8vh 2vh;border-radius:99px;border:.35vh solid rgba(255,255,255,.85)}
+#strip .btn i{font-style:normal;display:grid;place-items:center;width:4.4vh;height:4.4vh;border-radius:50%;background:#fff;color:#0b0f14;font-weight:900}
+#strip .brand{opacity:.85;text-align:center;font-weight:600;font-size:2.7vh}
+/* E2 + E3 · "te vi" + invitación con la promo de ESTE aviso + medidor de cercanía */
+#near{position:absolute;left:50%;top:5vh;transform:translate(-50%,-2vh);opacity:0;transition:opacity .35s,transform .35s;
+ width:min(86vw,150vh);background:rgba(10,12,16,.9);border:.4vh solid #facc15;border-radius:3vh;padding:2.6vh 4vh 3vh;text-align:center}
+#near.show{opacity:1;transform:translate(-50%,0)}
+#near h2{margin:0;font-size:10vh;line-height:1;font-weight:900;color:#facc15}
+#near p{margin:1.2vh 0 2.4vh;font-size:5.6vh;font-weight:750;line-height:1.1}
+#meter{position:relative;height:3.2vh;border-radius:99px;background:rgba(255,255,255,.16);overflow:hidden}
+#meterfill{position:absolute;left:0;top:0;bottom:0;width:0;border-radius:99px;background:#facc15;transition:width .3s ease}
+#meterlbl{margin-top:1.4vh;font-size:3.4vh;opacity:.92}
+#near.go #meterfill{animation:glow 2s ease-in-out infinite}
+@keyframes glow{50%{filter:brightness(1.25)}}
+/* E4 · promo con la marca del aviso */
+#offer{display:none;align-items:center;justify-content:center;overflow:hidden}
+#offer.show{display:flex;animation:fin .45s ease-out}
+#offer.hide{animation:fout .45s ease-in forwards}
+@keyframes fin{from{opacity:0}to{opacity:1}}
+@keyframes fout{to{opacity:0}}
+#obg{position:absolute;inset:-6vh;background:#111 center/cover no-repeat;filter:blur(3vh) brightness(.6) saturate(1.2)}
+/* Capa oscura fija: el contraste del texto no depende de que la TV soporte filtros */
+#offer::before{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(90deg,rgba(6,8,12,.86) 0%,rgba(6,8,12,.7) 55%,rgba(6,8,12,.5) 100%)}
+#ocard,#obar{z-index:2}
+/* Orden de capas: aviso < gancho < invitación < promo < franja de botones (siempre visible) < gracias < arranque */
+#hook{z-index:5}#near{z-index:10}#offer{z-index:20}#strip{z-index:22}#thanks{z-index:25}#status{z-index:26}#start{z-index:30}
+#obar{top:0;bottom:auto}
+#ocard{position:relative;display:flex;gap:5vw;align-items:center;padding:0 5vw;width:100%}
+#oleft{flex:1;min-width:0}
+#olabel{font-size:3.8vh;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:#facc15}
+#otitle{font-size:10.5vh;font-weight:900;line-height:1.02;margin:1vh 0 1.6vh;letter-spacing:-.02em}
+#osteps{display:flex;flex-direction:column;gap:1.2vh;margin:0 0 2.4vh;padding:0;list-style:none;font-size:4.2vh;font-weight:650}
+#osteps li{display:flex;align-items:center;gap:1.6vh}
+#osteps span{display:grid;place-items:center;flex:none;width:5.4vh;height:5.4vh;border-radius:50%;background:#fff;color:#0b0f14;font-weight:900;font-size:3.2vh}
+#ocoderow{display:flex;align-items:center;gap:2vh;font-size:4vh;font-weight:700}
+#ocode{font-size:9vh;font-weight:900;letter-spacing:.22em;background:#facc15;color:#111827;padding:.1em .45em .1em .65em;border-radius:2vh}
+#oterms{margin-top:2.2vh;font-size:2.7vh;opacity:.88}
+#oright{flex:none;display:flex;flex-direction:column;align-items:center;gap:1.4vh}
+#qrplate{background:#fff;color:#0b0f14;border-radius:2.6vh;padding:2.2vh;text-align:center;transition:opacity .3s}
+#qrcap{font-size:3.2vh;font-weight:850;margin:0 0 1.4vh;max-width:44vh;line-height:1.15}
+#qr{display:block;image-rendering:pixelated;margin:0 auto}
+#onote{font-size:2.5vh;opacity:.85;text-align:center;max-width:46vh}
+#obar{position:absolute;left:0;bottom:0;height:1.2vh;background:#facc15;width:0}
+/* E5 · respuesta a un botón (prueba social solo con datos reales) */
+#thanks{display:none;align-items:center;justify-content:center;flex-direction:column;gap:2vh;background:rgba(15,93,99,.94);text-align:center}
+#thanks.show{display:flex;animation:fin .3s ease-out}
+#thanks b{font-size:11vh;font-weight:900}
+#thanks span{font-size:4.6vh;opacity:.95}
+/* E0 · operativo: discreto, el público nunca ve un error */
+#status{position:absolute;top:1.2vh;right:1.2vh;width:1vh;height:1vh;border-radius:50%;background:#16a34a;opacity:.35}
+#status.off{background:#dc2626;opacity:.9}
+#start{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:2vh;background:#0b0f14;cursor:pointer;text-align:center;font-size:4vh}
+#start small{font-size:2.4vh;opacity:.7}
 </style></head><body>
-<div id="slide"><h1 id="headline">TrendScope Station</h1><p id="sub">Conectando…</p>
-<div id="cta"><span>👋 Acercate a la pantalla: tenemos algo para vos</span><span>¿Te interesa? 👍 Me interesa · 👎 No estoy interesado</span></div></div>
-<div id="overlay"><div id="otext"><h2 id="otitle"></h2><p id="obody"></p><div id="ocode"></div>
-<div id="ohint">Escaneá el QR con la cámara del celular</div></div><div id="qrbox"><canvas id="qr" width="400" height="400"></canvas></div><div id="bar"></div></div>
-<div id="thanks">¡Gracias por tu respuesta!</div>
-<div id="nudge">👋 ¡Acercate! Tenemos un beneficio para vos</div>
+<div id="bgA" class="bg"></div><div id="bgB" class="bg"></div>
+<div id="tpltext"><h1 id="tplhead"></h1><p id="tplsub"></p></div>
+<div id="shade"></div>
+<div id="hook" class="off"><small>🎁 Acercate y llevate</small><b id="hooktxt"></b></div>
+<div id="strip">
+ <div class="btn"><i>✓</i>Me interesa</div>
+ <div class="brand" id="brand">📏 Sensor de distancia · sin cámara</div>
+ <div class="btn"><i>✕</i>No estoy interesado</div>
+</div>
+<div id="near"><h2>👋 ¡Acercate!</h2><p id="neartxt">y llevate tu beneficio</p>
+ <div id="meter"><div id="meterfill"></div></div><div id="meterlbl">&nbsp;</div></div>
+<div id="offer" class="layer"><div id="obg"></div>
+ <div id="ocard">
+  <div id="oleft">
+   <div id="olabel">🎁 Tu beneficio</div>
+   <h2 id="otitle"></h2>
+   <ol id="osteps">
+    <li><span>1</span>Escaneá el QR con la cámara</li>
+    <li id="ostep2"><span>2</span>Mandá el mensaje de WhatsApp</li>
+    <li><span>3</span>Mostrá tu código en caja</li>
+   </ol>
+   <div id="ocoderow">Tu código <span id="ocode"></span></div>
+   <div id="oterms"></div>
+  </div>
+  <div id="oright">
+   <div id="qrplate"><p id="qrcap"></p><canvas id="qr" width="600" height="600"></canvas></div>
+   <div id="onote">El código también te llega en el mensaje de WhatsApp.</div>
+  </div>
+ </div>
+ <div id="obar"></div>
+</div>
+<div id="thanks" class="layer"><b>¡Gracias!</b><span id="thankstxt">Tu respuesta nos ayuda a mejorar</span></div>
 <div id="status"></div>
-<div id="start">Tocá para iniciar la pantalla<small>Pantalla completa. En Windows, desactivá la suspensión mientras dure la prueba.</small></div>
+<div id="start" class="layer">Iniciando la pantalla…<small id="startmsg">Tocá para pantalla completa</small></div>
 <script>
 const $=id=>document.getElementById(id);
-let cfg=null,order=[],pos=0,slideTimer=null,current=-1;
-let offerSeq=null,voteSeq=null,offerShowing=false,offerUntil=0,offerTotal=20000,sentClock=false;
+const Q=new URLSearchParams(location.search);
+// Tamaño de la pantalla para el QR en centímetros: /pantalla?pulgadas=43 (se recuerda en este equipo).
+let inches=parseFloat(Q.get('pulgadas'));
+try{if(inches>0)localStorage.setItem('ts_in',inches);else inches=parseFloat(localStorage.getItem('ts_in'))}catch(e){}
+if(!(inches>=15&&inches<=120))inches=43;
+let cfg=null,order=[],pos=0,slideTimer=null,current=-1,front='bgA';
+let offerSeq=null,voteSeq=null,offerShowing=false,offerUntil=0,offerOpenedAt=0,offerTotal=20000,sentClock=false;
+let present=false,presentSince=0,zone='lejos';
 function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
-function show(i){current=i;const v=cfg.variants[i];const s=$('slide');s.style.backgroundColor=v.bg;s.style.color=v.fg;
- s.style.backgroundImage=v.image?'url("'+v.image+'")':'none';s.classList.toggle('img',!!v.image);
- $('headline').textContent=v.headline;$('sub').textContent=v.sub}
+// El cambio de aviso (foto + gancho) se aplica recién con la foto cargada, así nunca quedan desfasados.
+let showSeq=0;
+function show(i){const v=cfg.variants[i],my=++showSeq;
+ if(!v.image){applyShow(i);return}
+ const im=new Image();let done=false;const go=()=>{if(done||my!==showSeq)return;done=true;applyShow(i)};
+ im.onload=go;im.onerror=go;setTimeout(go,1500);im.src=v.image}
+function applyShow(i){current=i;const v=cfg.variants[i];
+ const back=front==='bgA'?'bgB':'bgA',b=$(back),f=$(front);
+ b.className='bg';b.style.backgroundColor=v.bg;
+ if(v.image){b.style.backgroundImage='url("'+v.image+'")';void b.offsetWidth;b.className='bg on kb'}
+ else{b.style.backgroundImage='';b.className='bg tpl on'}
+ f.classList.remove('on');front=back;
+ // Aviso sin foto: plantilla con diseño (nunca una pantalla vacía).
+ $('tplhead').textContent=v.headline;$('tplsub').textContent=v.sub;$('tpltext').style.color=v.fg;
+ $('tpltext').classList.toggle('on',!v.image);
+ setHook()}
+function setHook(){const v=cfg&&cfg.variants[current];
+ if(v&&v.teaser)$('hooktxt').textContent=v.teaser;
+ $('hook').classList.toggle('off',!v||!v.teaser||offerShowing||nearShown())}
 function preload(){cfg.variants.forEach(v=>{if(v.image){const im=new Image();im.onerror=()=>{v.image=''};im.src=v.image}})}
-let present=false,presentSince=0;
-// No cambia de publicidad mientras haya alguien enfrente (tope de 60 s por si el sensor queda trabado).
-function next(){if(offerShowing)return;if(present&&Date.now()-presentSince<60000)return;if(pos>=order.length){order=shuffle(cfg.variants.map((_,i)=>i));pos=0}show(order[pos++])}
-function drawQr(o){const c=$('qr'),ctx=c.getContext('2d');const n=o.size,q=4,cell=Math.floor(c.width/(n+2*q));const off=Math.floor((c.width-cell*n)/2);
+// No cambia de aviso mientras hay alguien enfrente (tope de 60 s por si el sensor queda trabado).
+function next(){if(offerShowing)return;if(present&&Date.now()-presentSince<60000)return;
+ if(pos>=order.length){order=shuffle(cfg.variants.map((_,i)=>i));pos=0}show(order[pos++])}
+// QR del tamaño físico correcto: ~18 cm de lado (regla 10:1 + margen para 1-1,5 m), sin pasarse de la pantalla.
+function qrPx(){const widthCm=inches*2.214;const pxPerCm=innerWidth/widthCm;
+ return Math.round(Math.max(innerHeight*.28,Math.min(innerHeight*.48,18*pxPerCm)))}
+function drawQr(o){const c=$('qr'),px=qrPx();c.style.width=c.style.height=px+'px';
+ const ctx=c.getContext('2d'),n=o.size,q=4,cell=Math.floor(c.width/(n+2*q)),off=Math.floor((c.width-cell*n)/2);
  ctx.fillStyle='#fff';ctx.fillRect(0,0,c.width,c.height);ctx.fillStyle='#000';
  for(let y=0;y<n;y++){const row=o.rows[y];for(let x=0;x<n;x++)if(row[x]==='1')ctx.fillRect(off+x*cell,off+y*cell,cell,cell)}}
-// El modal abre AL INSTANTE con el texto y el código que llegan en /api/screen; el QR se dibuja apenas llega.
-// Dura cfg.offerMs completos desde que se ve (no "lo que le queda" en el ESP32).
+// E4 · promo: abre al instante con el código; el QR llega después. Fondo = foto del aviso desenfocada.
 function openOffer(variant,code,seq){const v=cfg.variants[variant];if(!v)return;
- $('otitle').textContent=v.offerTitle;$('obody').textContent=v.offerText;$('ocode').textContent=code;
- const c=$('qr');c.getContext('2d').clearRect(0,0,c.width,c.height);$('qrbox').style.opacity='.25';
- offerTotal=cfg.offerMs;offerUntil=Date.now()+cfg.offerMs;offerShowing=true;$('nudge').classList.remove('show');
- $('overlay').classList.remove('hide');$('overlay').classList.add('show');loadQr(seq,0)}
+ $('otitle').textContent=v.offerTitle;$('ocode').textContent=code;$('oterms').textContent=v.terms||'';
+ const wa=cfg.whatsapp!==false;$('ostep2').style.display=wa?'':'none';
+ $('qrcap').textContent=wa?'Escaneá y pedí tu '+(v.teaser||'beneficio').toLowerCase()+' por WhatsApp':'Escaneá y guardá tu código';
+ $('onote').textContent=wa?'El código también te llega en el mensaje de WhatsApp.':'Mostrá este código en caja.';
+ const ob=$('obg');ob.style.backgroundColor=v.bg;ob.style.backgroundImage=v.image?'url("'+v.image+'")':'none';
+ const c=$('qr'),px=qrPx();c.style.width=c.style.height=px+'px';c.getContext('2d').clearRect(0,0,c.width,c.height);$('qrplate').style.opacity='.35';
+ offerTotal=cfg.offerMs;offerOpenedAt=Date.now();offerUntil=offerOpenedAt+cfg.offerMs;offerShowing=true;
+ $('near').classList.remove('show');setHook();
+ $('offer').classList.remove('hide');$('offer').classList.add('show');loadQr(seq,0)}
 async function loadQr(seq,attempt){try{const ctl=new AbortController();const t=setTimeout(()=>ctl.abort(),3000);
  const o=await (await fetch('/api/offer',{cache:'no-store',signal:ctl.signal})).json();clearTimeout(t);
- if(o.seq!==seq||!o.size)throw new Error('qr');drawQr(o);$('qrbox').style.opacity='1'}
+ if(o.seq!==seq||!o.size)throw new Error('qr');drawQr(o);$('qrplate').style.opacity='1'}
  catch(e){if(offerShowing&&attempt<5)setTimeout(()=>loadQr(seq,attempt+1),400)}}
-function closeOffer(){if(!offerShowing)return;offerShowing=false;$('overlay').classList.add('hide');
- setTimeout(()=>{$('overlay').classList.remove('show','hide')},450);
+function closeOffer(){if(!offerShowing)return;offerShowing=false;$('offer').classList.add('hide');
+ setTimeout(()=>{$('offer').classList.remove('show','hide')},450);
  clearInterval(slideTimer);next();slideTimer=setInterval(next,cfg.rotationMs)}
-function thanks(){$('thanks').classList.add('show');setTimeout(()=>$('thanks').classList.remove('show'),1600)}
+function thanks(likes){$('thankstxt').textContent=likes>=3?'Ya son '+likes+' personas que dijeron “Me interesa”':'Tu respuesta nos ayuda a mejorar';
+ $('thanks').classList.add('show');setTimeout(()=>$('thanks').classList.remove('show'),1800)}
+// E2 + E3 · medidor de cercanía: reacciona apenas alguien entra a la zona (borde de ~3 m).
+function nearShown(){return $('near').classList.contains('show')}
+function updateNear(d){const v=cfg.variants[current];const show=present&&!offerShowing&&(zone==='media'||zone==='cerca');
+ if(show){$('neartxt').textContent='y llevate '+((v&&v.teaser)?v.teaser.toLowerCase():'tu beneficio');
+  const far=d.farCm||300,nearCm=d.nearCm||120,dist=d.distanceCm;
+  let pct=dist==null?0.15:Math.max(0.06,Math.min(1,(far-dist)/(far-nearCm)));
+  $('meterfill').style.width=Math.round(pct*100)+'%';
+  $('meterlbl').textContent=dist==null?'Te vimos 👀 · acercate a la pantalla':
+   (dist<=nearCm?'¡Ahí está! Quedate un segundo…':'Estás a '+(dist/100).toFixed(1).replace('.',',')+' m · la promo aparece a '+(nearCm/100).toFixed(1).replace('.',',')+' m');
+  $('near').classList.toggle('go',dist!=null&&dist<=nearCm)}
+ $('near').classList.toggle('show',show);setHook()}
 async function poll(){try{
  let url='/api/screen?v='+current;if(!sentClock){url+='&t='+Math.floor(Date.now()/1000)+'&tz='+(-new Date().getTimezoneOffset())}
  const ctl=new AbortController();const to=setTimeout(()=>ctl.abort(),2000);
  const d=await (await fetch(url,{cache:'no-store',signal:ctl.signal})).json();clearTimeout(to);sentClock=true;$('status').className='';
  if(d.present&&!present)presentSince=Date.now();
- // Cuando la persona se va, la publicidad que miraba sigue un rato más (reinicia el ciclo de rotación).
+ // Cuando la persona se va, el aviso que miraba sigue un ciclo completo más.
  if(!d.present&&present){clearInterval(slideTimer);slideTimer=setInterval(next,cfg.rotationMs)}
- present=!!d.present;
- // Hay alguien enfrente pero todavía no en la zona cerca: invitarlo a acercarse.
- $('nudge').classList.toggle('show',present&&d.zone==='media'&&!offerShowing);
+ present=!!d.present;zone=d.zone||'lejos';updateNear(d);
  if(offerSeq===null){offerSeq=d.offerSeq;voteSeq=d.voteSeq;return}
  if(d.offerSeq!==offerSeq){offerSeq=d.offerSeq;if(d.offerActive)openOffer(d.offerVariant,d.offerCode,d.offerSeq)}
- if(d.voteSeq!==voteSeq){voteSeq=d.voteSeq;if(!offerShowing)thanks()}
+ if(d.voteSeq!==voteSeq){voteSeq=d.voteSeq;if(!offerShowing)thanks(d.likes||0)}
 }catch(e){$('status').className='off'}}
-function tick(){if(offerShowing){const left=offerUntil-Date.now();$('bar').style.width=Math.max(0,100*left/offerTotal)+'%';if(left<=0)closeOffer()}}
-async function boot(){cfg=await (await fetch('/api/config',{cache:'no-store'})).json();preload();next();slideTimer=setInterval(next,cfg.rotationMs);
- // Consultas de a una: la próxima sale recién cuando llega la respuesta (antes se amontonaban
- // y la pantalla se enteraba de la promo varios segundos tarde).
+// La promo dura 20 s; si la persona sigue enfrente se mantiene (tope 60 s) y al irse queda 5 s más.
+function tick(){if(!offerShowing)return;const now=Date.now();
+ if(present)offerUntil=Math.min(offerOpenedAt+60000,Math.max(offerUntil,now+5000));
+ const left=offerUntil-now;$('obar').style.width=Math.max(0,100*left/Math.max(offerTotal,offerUntil-offerOpenedAt))+'%';
+ if(left<=0)closeOffer()}
+async function boot(){if(cfg)return;
+ cfg=await (await fetch('/api/config',{cache:'no-store'})).json();
+ if(cfg.brand)$('brand').textContent=cfg.brand+' · 📏 Sensor de distancia, sin cámara';
+ preload();next();slideTimer=setInterval(next,cfg.rotationMs);
+ $('start').remove();
+ // Consultas de a una: la próxima sale recién cuando llega la respuesta.
  (async function loop(){for(;;){await poll();await new Promise(r=>setTimeout(r,200))}})();
  setInterval(tick,100)}
-$('start').onclick=()=>{$('start').remove();
- // La pantalla completa no se espera: si el navegador no responde, la presentación arranca igual.
- try{const p=document.documentElement.requestFullscreen();if(p&&p.catch)p.catch(()=>{})}catch(e){}
- boot().catch(()=>setTimeout(()=>location.reload(),3000))};
+function goFull(){try{const p=document.documentElement.requestFullscreen();if(p&&p.catch)p.catch(()=>{})}catch(e){}}
+// E0 · arranca solo (modo kiosco). Tocar pide pantalla completa; si falla la red, reintenta.
+function start(){boot().catch(()=>{const m=$('startmsg');if(m)m.textContent='Esperando conexión con la estación…';setTimeout(start,3000)})}
+document.addEventListener('click',goFull);
+setTimeout(start,1500);
 </script></body></html>
 )tshtml";
-

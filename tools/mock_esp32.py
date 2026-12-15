@@ -33,12 +33,16 @@ def variants():
     for item in re.findall(r"\{(.*?)\}", block, re.S):
         s = re.findall(r'"((?:[^"\\]|\\.)*)"', item)
         out.append(dict(key=s[0], style=s[1], headline=s[2], sub=s[3], bg=s[4], fg=s[5],
-                        offerTitle=s[6], offerText=s[7], image=""))
+                        offerTitle=s[6], offerText=s[7], image="",
+                        teaser=s[9] if len(s) > 9 else "", terms=s[10] if len(s) > 10 else ""))
     return out
 
 
 VARIANTS = variants()
-STATE = dict(offerSeq=0, offerUntil=0.0, voteSeq=0, lastVote=0, variant=-1, code="K7P2", offerVariant=0)
+STATE = dict(offerSeq=0, offerUntil=0.0, voteSeq=0, lastVote=0, variant=-1, code="K7P2", offerVariant=0,
+             distance=None, likes=7)
+MEDIA = "https://raw.githubusercontent.com/matiasmns/TrendScope/main/media/"
+IMAGES = ["", MEDIA + "rabas-volcan.jpg", MEDIA + "c.jpg", MEDIA + "d.jpg", MEDIA + "e.jpg"]
 
 
 def fake_qr(size=33):
@@ -79,12 +83,16 @@ class H(BaseHTTPRequestHandler):
         if u.path == "/pantalla":
             return self.send(200, extract("SCREEN_HTML"), "text/html; charset=utf-8")
         if u.path == "/api/config":
-            return self.send(200, json.dumps(dict(rotationMs=10000, offerMs=20000, variants=VARIANTS)))
+            vs = [dict(v, image=IMAGES[i] if i < len(IMAGES) else "") for i, v in enumerate(VARIANTS)]
+            return self.send(200, json.dumps(dict(rotationMs=15000, offerMs=20000, brand="La Filomena", whatsapp=True, variants=vs)))
         if u.path == "/api/screen":
             STATE["variant"] = int(q.get("v", -1))
             return self.send(200, json.dumps(dict(offerSeq=STATE["offerSeq"], offerActive=now < STATE["offerUntil"],
-                                                  voteSeq=STATE["voteSeq"], lastVote=STATE["lastVote"], zone="media",
-                                                  present=False, offerVariant=STATE["offerVariant"], offerCode=STATE["code"])))
+                                                  voteSeq=STATE["voteSeq"], lastVote=STATE["lastVote"],
+                                                  zone=("lejos" if STATE["distance"] is None else ("cerca" if STATE["distance"] < 120 else "media")),
+                                                  present=STATE["distance"] is not None, distanceCm=STATE["distance"],
+                                                  farCm=290, nearCm=120, likes=STATE["likes"],
+                                                  offerVariant=STATE["offerVariant"], offerCode=STATE["code"])))
         if u.path == "/api/offer":
             rows = fake_qr()
             return self.send(200, json.dumps(dict(seq=STATE["offerSeq"], code=STATE["code"], variant=STATE["offerVariant"],
@@ -140,6 +148,9 @@ class H(BaseHTTPRequestHandler):
                                                   images=[dict(key=v["key"], url="", bytes=0, extUrl="") for v in VARIANTS])))
         if u.path == "/mock/approach":
             self.approach()
+            return self.send(200, '{"ok":true}')
+        if u.path == "/mock/near":  # /mock/near?cm=200  (sin cm = se fue)
+            STATE["distance"] = float(q["cm"]) if "cm" in q else None
             return self.send(200, '{"ok":true}')
         if u.path == "/mock/vote":
             STATE["voteSeq"] += 1

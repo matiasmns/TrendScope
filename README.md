@@ -23,7 +23,7 @@ Proyecto para la hackathon **Merry Shipmas 2026**. Es el módulo físico de Tren
 
 ## Probarlo
 1. Copiá `firmware/trendscope_station/secrets.example.h` como `secrets.h` y poné tu clave y tu PIN.
-2. Abrí `trendscope_station.ino` en el Arduino IDE. Placa: **ESP32C6 Dev Module** (USB CDC On Boot: Enabled) o **ESP32 Dev Module**. Subir.
+2. Abrí `trendscope_station.ino` en el Arduino IDE. Placa: **ESP32C6 Dev Module** (USB CDC On Boot: Enabled · **Partition Scheme: No OTA (2MB APP/2MB SPIFFS)**) o **ESP32 Dev Module**. Subir.
 3. Conectate a la red **TrendScope-Station** y abrí `http://192.168.4.1/pantalla` (pantalla) y `http://192.168.4.1/` (panel).
 
 El paso a paso completo, con el cableado, está en [`docs/prueba-hoy.md`](docs/prueba-hoy.md).
@@ -38,6 +38,10 @@ El paso a paso completo, con el cableado, está en [`docs/prueba-hoy.md`](docs/p
 | HC-SR04 ECHO | GPIO 3, **con divisor 1 kΩ / 2 kΩ** (el ECHO da 5 V) |
 | 👍 Me interesa | GPIO 10 → GND |
 | 👎 No estoy interesado | GPIO 11 → GND |
+
+## Nube (parte B)
+- [`web/`](web/): Next.js + Supabase. `POST /api/ingest` (lo que manda el ESP32), `/api/insights` y **`/demo` público**. Cómo ponerla en marcha: [`docs/nube-setup.md`](docs/nube-setup.md).
+- Arquitectura de agentes: [`docs/arquitectura-agentes.md`](docs/arquitectura-agentes.md).
 
 ## Docs
 - [`docs/design.md`](docs/design.md): design doc (arquitectura completa, incluida la versión en la nube).
