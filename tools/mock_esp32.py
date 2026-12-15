@@ -1,7 +1,7 @@
 """Simulador del ESP32 para probar la pantalla y el panel sin la placa.
 
 Uso:  python tools/mock_esp32.py   →  http://localhost:8032/pantalla  y  http://localhost:8032/
-Sirve los HTML reales de firmware/trendscope_station/pages.h y una API falsa.
+Sirve los HTML reales de firmware/trendscope_station_v2/pages.h (o v1 con FW=v1) y una API falsa.
 Teclas en la consola: no hace falta; usá el botón "Probar oferta" del panel
 (PIN cualquiera) o GET /mock/approach y /mock/vote?v=1 para simular eventos.
 """
@@ -14,8 +14,10 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlparse, parse_qs
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-PAGES = os.path.join(ROOT, "firmware", "trendscope_station", "pages.h")
-INO = os.path.join(ROOT, "firmware", "trendscope_station", "trendscope_station.ino")
+# FW=v1 sirve el firmware que anda en la placa; por defecto, el v2 (firmware/trendscope_station_v2).
+_FW = "trendscope_station" if os.environ.get("FW") == "v1" else "trendscope_station_v2"
+PAGES = os.path.join(ROOT, "firmware", _FW, "pages.h")
+INO = os.path.join(ROOT, "firmware", _FW, _FW + ".ino")
 
 
 def extract(name: str) -> str:

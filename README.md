@@ -17,7 +17,8 @@ Todo se atribuye a la variante que estaba al aire, así que la comparación entr
 Proyecto para la hackathon **Merry Shipmas 2026**. Es el módulo físico de TrendScope ("Understand culture. Anticipate the market.").
 
 ## Estado: MVP local (v1, 12 dic 2026)
-- **Firmware:** [`firmware/trendscope_station/`](firmware/trendscope_station/), para el ESP32-C6 o el ESP32 clásico con el core 3.x de Arduino. El ESP32 sirve la pantalla y el panel. No necesita nube.
+- **Firmware v2 (pantalla nueva + envío a la nube):** [`firmware/trendscope_station_v2/`](firmware/trendscope_station_v2/).
+- **Firmware v1 (la que anda en la placa, congelada):** [`firmware/trendscope_station/`](firmware/trendscope_station/), para el ESP32-C6 o el ESP32 clásico con el core 3.x de Arduino. El ESP32 sirve la pantalla y el panel. No necesita nube.
 - **Primera prueba real:** La Filomena (bodegón y marisquería, Mar del Plata).
 - **Próximo:** nube (Vercel + Supabase), `/demo` público, un agente que genera ofertas y analiza resultados (Fetch.ai / Nebius). Ver [`docs/design.md`](docs/design.md).
 

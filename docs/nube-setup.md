@@ -22,7 +22,7 @@ Hay dos formas de usarla:
 4. **Deploy**. Vas a tener una URL tipo `https://trendscope-xxxx.vercel.app`. La región ya queda fijada en São Paulo (`web/vercel.json`).
 
 ## 3. Apuntar el ESP32 a la nube
-1. En `firmware/trendscope_station/secrets.h`, cambiá `TS_CLOUD_URL` por la URL de Vercel (sin `/` al final).
+1. En `firmware/trendscope_station_v2/secrets.h` (la v1 de `firmware/trendscope_station/` no manda datos a la nube), cambiá `TS_CLOUD_URL` por la URL de Vercel (sin `/` al final).
 2. Subí el firmware (Arduino IDE: **Partition Scheme → "No OTA (2MB APP/2MB SPIFFS)"**, porque con el envío a la nube el programa ya no entra en el esquema por defecto).
 3. En el Monitor Serie vas a ver cada 30 s: `[NUBE] lote de N eventos -> HTTP 200`.
 4. Abrí `https://<tu-app>.vercel.app/demo`: los datos aparecen ahí (se actualiza solo cada 30 s).

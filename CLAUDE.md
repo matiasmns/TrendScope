@@ -65,6 +65,12 @@
 
 ## 4. Lo que existe hoy (código)
 ### Firmware (`firmware/trendscope_station/`)
+> **Regla (15 dic, pedido del usuario): no se toca el firmware que anda.**
+> - `firmware/trendscope_station/` = **v1 congelada**, idéntica al tag `esp32-v1-funciona` (commit `344b212`). No editar.
+> - `firmware/trendscope_station_v2/` = pantalla v2 + `cloud.h` (lo que se describe abajo). Sketch `trendscope_station_v2.ino`.
+> - El firmware "solo nutre" (videos) va en **otra carpeta nueva**: `firmware/trendscope_nutre/`.
+> - El simulador usa la v2 por defecto (`FW=v1` para la v1).
+
 - `trendscope_station.ino` (lógica) + `pages.h` (HTML del panel y de la pantalla; van aparte porque el preprocesador de Arduino rompe los raw strings) + `cloud.h` (envío a la nube) + `secrets.h` (**no se sube**; plantilla en `secrets.example.h`).
 - **Placa del usuario: ESP32-C6** (QFN40, 4 MB, USB-Serial/JTAG, suele aparecer en COM3).
   - **FQBN:** `esp32:esp32:esp32c6:CDCOnBoot=cdc,PartitionScheme=no_ota`.

@@ -39,9 +39,6 @@ const char* AP_SSID       = "TrendScope-Station";
 const char* AP_PASSWORD = TS_AP_PASSWORD;
 const char* ADMIN_PIN   = TS_ADMIN_PIN;
 
-// Envío a la nube (usa TS_CLOUD_URL / TS_DEVICE_ID / TS_DEVICE_TOKEN de secrets.h).
-#include "cloud.h"
-
 // Restaurante. WhatsApp en formato internacional, solo dígitos, sin "+":
 // Argentina celular = 549 + código de área sin 0 + número sin 15. Ej: "5491123456789".
 // Si queda vacío, el QR muestra solo el código del cupón (sin WhatsApp).
@@ -52,8 +49,8 @@ const char* ADMIN_PIN   = TS_ADMIN_PIN;
 const char* RESTAURANT_NAME     = "La Filomena";
 const char* RESTAURANT_WHATSAPP = "5492235584421";
 
-// Las 5 publicidades (A-E): textos, colores, promo, gancho y condiciones.
-// Cambiá los textos por la promo real del restaurante.
+// Las 3 variantes del experimento A/B/C (diapositivas de texto: no hace falta internet).
+// Cambiá los textos y colores por la promo real del restaurante.
 struct Variant {
   const char* key;         // "A", "B", "C"
   const char* style;       // nombre corto para el panel
@@ -64,8 +61,6 @@ struct Variant {
   const char* offerTitle;  // título de la oferta (caso 2)
   const char* offerText;   // detalle de la oferta
   const char* offerShort;  // cómo lo pide el cliente por WhatsApp
-  const char* teaser;      // gancho corto que se ve en el aviso ("Fainá de regalo")
-  const char* terms;       // condiciones visibles en la promo (Ley 24.240)
 };
 
 // Cada variante es una publicidad distinta (plato + estética) con SU PROPIA promo.
@@ -77,32 +72,27 @@ Variant VARIANTS[5] = {
     "Langostinos al Fernet", "La especialidad de la casa · Cocina casera desde 2007",
     "#7c2d12", "#fff7ed",
     "Postre de la casa, de regalo", "Pedí tus Langostinos al Fernet y el postre de la casa va por nosotros.",
-    "postre de regalo con los Langostinos al Fernet",
-    "Postre de regalo", "Válido hoy · 1 por mesa · con Langostinos al Fernet" },
+    "postre de regalo con los Langostinos al Fernet" },
   { "B", "Urbana",
     "Rabas. Langostinos. Birra.", "Combo Dúo Marino para 2 · España y Colón",
     "#111827", "#facc15",
     "Una pinta Heller de regalo", "Mostrá este código con tu Combo Dúo Marino y la tercera pinta corre por la casa.",
-    "pinta de regalo con el Combo Duo Marino",
-    "Pinta Heller de regalo", "Válido hoy · 1 por mesa · con el Combo Dúo Marino" },
+    "pinta de regalo con el Combo Duo Marino" },
   { "C", "Cinematográfica",
     "Sabores que narran el mar", "Picada Josefa para compartir · pesca fresca del puerto",
     "#0c2a43", "#e0f2fe",
     "10% off en tu picada", "Con este código, 10% de descuento en la Picada Josefa para tu mesa.",
-    "10% off en la Picada Josefa",
-    "10% off en la picada", "Válido hoy · 1 por mesa · sobre la Picada Josefa" },
+    "10% off en la Picada Josefa" },
   { "D", "Fresca de playa",
     "Rabas a la Provenzal", "Crocantes, con ajo y perejil · para picar frente al mar",
     "#0e7490", "#ecfeff",
     "Una limonada de regalo", "Pedí tus Rabas a la Provenzal y la limonada de la casa va por nosotros.",
-    "limonada de regalo con las Rabas a la Provenzal",
-    "Limonada de regalo", "Válido hoy · 1 por mesa · con Rabas a la Provenzal" },
+    "limonada de regalo con las Rabas a la Provenzal" },
   { "E", "Pop",
     "Pizza negra", "Masa artesanal con tinta de calamar · probá algo distinto",
     "#831843", "#fdf2f8",
     "¡Fainá de regalo!", "Con tu pizza con tinta de calamar, la porción de fainá corre por la casa.",
-    "faina de regalo con la pizza con tinta de calamar",
-    "Fainá de regalo", "Válido hoy · 1 por mesa · con la pizza negra" },
+    "faina de regalo con la pizza con tinta de calamar" },
 };
 const uint8_t VARIANT_COUNT = 5;
 
@@ -138,7 +128,7 @@ const uint32_t OFFER_SHOW_MS       = 20000;   // la oferta queda 20 s en pantall
 const uint32_t VOTE_LOCK_MS        = 3000;    // un voto cada 3 s como máximo
 const uint32_t SCREEN_TIMEOUT_MS   = 5000;    // pantalla sin consultar = apagada
 const uint32_t SAMPLE_INTERVAL_MS  = 100;     // 10 Hz
-const uint32_t ROTATION_MS         = 15000;   // cada variante 20 s en pantalla (y no cambia si hay alguien enfrente)
+const uint32_t ROTATION_MS         = 20000;   // cada variante 20 s en pantalla (y no cambia si hay alguien enfrente)
 const uint16_t MAX_SESSIONS        = 200;     // buffer circular (no crece sin límite)
 const uint8_t  MEDIAN_N            = 7;       // mediana de 7 lecturas (descarta hasta 3 picos)
 const float    NO_ECHO_CM          = 999.0f;  // "sin eco" entra al filtro como lejísimos
@@ -590,7 +580,6 @@ void endSession() {
   if (sessionsCount < MAX_SESSIONS) sessionsCount++;
 
   Serial.printf("[SESION] %s %.1fs min %.0fcm\n", KIND_NAMES[kind], duration / 1000.0f, sMinCm);
-  cloudQueueSession(kind, sVariant, sApproachVariant, sStartMs, duration, sMinCm, sOffered, sCode);
 }
 
 void startCalibration(uint32_t now) {
@@ -694,7 +683,6 @@ void registerVote(int8_t value, uint32_t now) {
   voteSeq++;
   statsDirty = true;
   Serial.printf("[VOTO] %s variante %d\n", value > 0 ? "+1" : "-1", v);
-  cloudQueueVote(v, value, now);
 }
 
 void pollButtons(uint32_t now) {
@@ -714,9 +702,7 @@ void pollButtons(uint32_t now) {
 // API
 // ============================================================
 void handleConfig() {
-  String j = "{\"rotationMs\":" + String(ROTATION_MS) + ",\"offerMs\":" + String(OFFER_SHOW_MS) +
-             ",\"brand\":\"" + jsonEscape(RESTAURANT_NAME) + "\",\"whatsapp\":" + (strlen(RESTAURANT_WHATSAPP) ? "true" : "false") +
-             ",\"variants\":[";
+  String j = "{\"rotationMs\":" + String(ROTATION_MS) + ",\"offerMs\":" + String(OFFER_SHOW_MS) + ",\"variants\":[";
   for (uint8_t i = 0; i < VARIANT_COUNT; i++) {
     const Variant& v = VARIANTS[i];
     if (i) j += ",";
@@ -724,18 +710,11 @@ void handleConfig() {
          "\",\"headline\":\"" + jsonEscape(v.headline) + "\",\"sub\":\"" + jsonEscape(v.sub) +
          "\",\"bg\":\"" + jsonEscape(v.bg) + "\",\"fg\":\"" + jsonEscape(v.fg) +
          "\",\"offerTitle\":\"" + jsonEscape(v.offerTitle) + "\",\"offerText\":\"" + jsonEscape(v.offerText) +
-         "\",\"teaser\":\"" + jsonEscape(v.teaser) + "\",\"terms\":\"" + jsonEscape(v.terms) +
          "\",\"image\":\"" + (imageUrl[i].length() ? jsonEscape(imageUrl[i].c_str())
                               : (imageExists(i) ? imagePath(i) + "?v=" + String(imageVersion) : String(""))) + "\"}";
   }
   j += "]}";
   server.send(200, "application/json", j);
-}
-
-uint32_t totalLikes() {
-  uint32_t n = 0;
-  for (uint8_t i = 0; i <= VARIANT_COUNT; i++) n += vstats[i].likes;
-  return n;
 }
 
 // La pantalla consulta esto cada 300 ms: es su latido, informa la variante al aire
@@ -763,11 +742,6 @@ void handleScreen() {
              ",\"voteSeq\":" + String(voteSeq) + ",\"lastVote\":" + String(lastVoteValue) +
              ",\"present\":" + ((sActive || enterStartMs != 0) ? "true" : "false") +
              ",\"offerVariant\":" + String(offerVariant) + ",\"offerCode\":\"" + String(offerCode) + "\"" +
-             // Para el medidor de cercanía de la pantalla ("Estás a 2,4 m · acercate").
-             ",\"distanceCm\":" + jsonFloat(filteredCm <= MAX_VALID_CM ? filteredCm : NAN) +
-             ",\"farCm\":" + jsonFloat(detectThresholdCm()) + ",\"nearCm\":" + String(tune.nearCm, 0) +
-             // Prueba social REAL: total de "Me interesa" registrados (nunca un número inventado).
-             ",\"likes\":" + String(totalLikes()) +
              ",\"zone\":\"" + zoneName(filteredCm, now) + "\"}";
   server.send(200, "application/json", j);
 }
@@ -816,9 +790,6 @@ void handleStatus() {
        ",\"deltaCm\":" + String(tune.deltaCm, 0) + ",\"enterMs\":" + String(tune.enterMs) +
        ",\"stopMs\":" + String(tune.stopMs) + ",\"approachMs\":" + String(tune.approachMs) +
        ",\"gapMs\":" + String(tune.gapMs) + "},";
-  j += "\"cloud\":{\"enabled\":" + String(cloudEnabled() ? "true" : "false") + ",\"pending\":" + String(cloudPending()) +
-       ",\"sent\":" + String((uint32_t)cloudSentTotal) + ",\"lastCode\":" + String((int)cloudLastCode) +
-       ",\"lastOkAgoMs\":" + String(cloudLastOkMs ? now - cloudLastOkMs : 0) + "},";
   j += "\"wifi\":{\"ssid\":\"" + jsonEscape(staSsid.c_str()) + "\",\"connected\":" + String(staConnected ? "true" : "false") +
        ",\"staIp\":\"" + staIp + "\",\"apIp\":\"" + apIp + "\",\"apSsid\":\"" + AP_SSID + "\"},";
   j += "\"variants\":[";
@@ -1169,7 +1140,6 @@ void setup() {
   if (!fsReady) Serial.println("LittleFS no disponible: la pantalla usa diapositivas de texto.");
   setupNetwork();
   setupWebServer();
-  cloudBegin();
   Serial.println("TrendScope Station lista. Calibrá desde el panel con el pasillo vacío.");
 }
 
