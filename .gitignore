@@ -17,3 +17,6 @@ __pycache__/
 Thumbs.db
 .vscode/
 .gstack/
+
+# Material de referencia del Paseo Aldrey (fotos y marcas de terceros): no se sube al repo público
+assets-aldrey/

@@ -342,7 +342,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#0b0f14;color:#fff;fon
 <div id="hook" class="off"><small>🎁 Acercate y llevate</small><b id="hooktxt"></b></div>
 <div id="strip">
  <div class="btn"><i>✓</i>Me interesa</div>
- <div class="brand" id="brand">📏 Sensor de distancia · sin cámara</div>
+ <div class="brand" id="brand"></div>
  <div class="btn"><i>✕</i>No estoy interesado</div>
 </div>
 <div id="near"><h2>👋 ¡Acercate!</h2><p id="neartxt">y llevate tu beneficio</p>
@@ -461,7 +461,7 @@ function tick(){if(!offerShowing)return;const now=Date.now();
  if(left<=0)closeOffer()}
 async function boot(){if(cfg)return;
  cfg=await (await fetch('/api/config',{cache:'no-store'})).json();
- if(cfg.brand)$('brand').textContent=cfg.brand+' · 📏 Sensor de distancia, sin cámara';
+ if(cfg.brand)$('brand').textContent=cfg.brand;
  preload();next();slideTimer=setInterval(next,cfg.rotationMs);
  $('start').remove();
  // Consultas de a una: la próxima sale recién cuando llega la respuesta.

@@ -2,6 +2,7 @@
 
 Uso:  python tools/mock_esp32.py   →  http://localhost:8032/pantalla  y  http://localhost:8032/
 Sirve los HTML reales de firmware/trendscope_station_v2/pages.h (o v1 con FW=v1) y una API falsa.
+Playlist propia (por ejemplo, el Paseo Aldrey):  PLAYLIST=assets-aldrey/playlist-aldrey.json
 Teclas en la consola: no hace falta; usá el botón "Probar oferta" del panel
 (PIN cualquiera) o GET /mock/approach y /mock/vote?v=1 para simular eventos.
 """
@@ -45,6 +46,35 @@ STATE = dict(offerSeq=0, offerUntil=0.0, voteSeq=0, lastVote=0, variant=-1, code
              distance=None, likes=7)
 MEDIA = "https://raw.githubusercontent.com/matiasmns/TrendScope/main/media/"
 IMAGES = ["", MEDIA + "rabas-volcan.jpg", MEDIA + "c.jpg", MEDIA + "d.jpg", MEDIA + "e.jpg"]
+BRAND, ROTATION_MS = "La Filomena", 15000
+
+# PLAYLIST=ruta/a/playlist.json reemplaza las publicidades del firmware por otras (por ejemplo, locales
+# de un shopping). Las fotos se sirven desde la carpeta del JSON en /media-local/. No toca el firmware.
+PLAYLIST = os.environ.get("PLAYLIST")
+PLAYLIST_DIR = None
+if PLAYLIST:
+    _pl = json.load(open(PLAYLIST, encoding="utf-8"))
+    PLAYLIST_DIR = os.path.dirname(os.path.abspath(PLAYLIST))
+    BRAND, ROTATION_MS = _pl.get("brand", BRAND), int(_pl.get("rotationMs", ROTATION_MS))
+    VARIANTS = [dict(key=v["key"], style=v.get("style", v.get("rubro", "")), headline=v["headline"], sub=v.get("sub", ""),
+                     bg=v.get("bg", "#111827"), fg=v.get("fg", "#ffffff"), offerTitle=v["offerTitle"],
+                     offerText=v["offerText"], image="", teaser=v.get("teaser", ""), terms=v.get("terms", ""),
+                     store=v.get("store", ""), rubro=v.get("rubro", "")) for v in _pl["variants"]]
+    IMAGES = [("/media-local/" + v["image"]) if v.get("image") else "" for v in _pl["variants"]]
+
+# Cartel con el nombre del local arriba a la izquierda (solo con PLAYLIST): en un shopping la pantalla rota
+# avisos de varios locales y hay que saber de quién es cada uno. Se inyecta acá para no tocar pages.h.
+STORE_CHIP = """<style>#storechip{position:fixed;top:4vh;left:4vh;z-index:5;max-width:60vw;padding:2.2vh 3vh;border-radius:2vh;
+background:rgba(10,12,16,.72);backdrop-filter:blur(6px);color:#fff;transition:opacity .5s}#storechip.off{opacity:0}
+#storechip small{display:block;font-size:2.2vh;letter-spacing:.12em;text-transform:uppercase;opacity:.75}
+#storechip b{display:block;font-size:6.4vh;line-height:1.05;margin:.6vh 0}#storechip span{font-size:3vh;opacity:.92}</style>
+<div id="storechip" class="off"><small></small><b></b><span></span></div>
+<script>(function(){const c=document.getElementById('storechip');
+function upd(){const v=cfg&&cfg.variants[current];if(!v||!v.store){c.classList.add('off');return}
+c.querySelector('small').textContent=v.rubro||'';c.querySelector('b').textContent=v.store;
+c.querySelector('span').textContent=v.headline+(v.sub?' · '+v.sub:'');
+c.classList.toggle('off',offerShowing||(typeof nearShown==='function'&&nearShown()))}
+const a=applyShow;applyShow=function(i){a(i);upd()};setInterval(upd,500)})();</script></body>"""
 
 
 def fake_qr(size=33):
@@ -83,10 +113,20 @@ class H(BaseHTTPRequestHandler):
         if u.path == "/":
             return self.send(200, extract("PANEL_HTML"), "text/html; charset=utf-8")
         if u.path == "/pantalla":
-            return self.send(200, extract("SCREEN_HTML"), "text/html; charset=utf-8")
+            page = extract("SCREEN_HTML")
+            if PLAYLIST:
+                page = page.replace("</body>", STORE_CHIP, 1)
+            return self.send(200, page, "text/html; charset=utf-8")
+        if u.path.startswith("/media-local/") and PLAYLIST_DIR:
+            f = os.path.normpath(os.path.join(PLAYLIST_DIR, u.path[len("/media-local/"):]))
+            if not f.startswith(PLAYLIST_DIR + os.sep) or not os.path.isfile(f):
+                return self.send(404, "No encontrado", "text/plain")
+            ext = os.path.splitext(f)[1].lower()
+            ctype = {".png": "image/png", ".webp": "image/webp"}.get(ext, "image/jpeg")
+            return self.send(200, open(f, "rb").read(), ctype)
         if u.path == "/api/config":
             vs = [dict(v, image=IMAGES[i] if i < len(IMAGES) else "") for i, v in enumerate(VARIANTS)]
-            return self.send(200, json.dumps(dict(rotationMs=15000, offerMs=20000, brand="La Filomena", whatsapp=True, variants=vs)))
+            return self.send(200, json.dumps(dict(rotationMs=ROTATION_MS, offerMs=20000, brand=BRAND, whatsapp=True, variants=vs)))
         if u.path == "/api/screen":
             STATE["variant"] = int(q.get("v", -1))
             return self.send(200, json.dumps(dict(offerSeq=STATE["offerSeq"], offerActive=now < STATE["offerUntil"],
